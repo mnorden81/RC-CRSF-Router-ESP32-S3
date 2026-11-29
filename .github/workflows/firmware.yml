@@ -8,6 +8,8 @@ on:
     paths: ["firmware/**", ".github/workflows/firmware.yml"]
   pull_request:
     paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 env:
@@ -29,6 +31,8 @@ jobs:
     name: Firmware bauen (Arduino, S3)
     needs: rc-common
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/setup-arduino-cli@v2
@@ -53,6 +57,24 @@ jobs:
           name: crsf-router-s3-firmware
           # *.ino.bin = OTA-Update, *.merged.bin = Komplett-Image ab 0x0 (USB)
           path: build/*.bin
+      # Web-Flasher: Bei einem veroeffentlichten Release die Einzelteile
+      # (Bootloader, Partitionen, boot_app0, App) an das Release haengen.
+      # Der PiperPilot-Web-Flasher holt dort nur freigegebene Versionen ab.
+      # Getrennte Teile statt Komplett-Image: Einstellungen bleiben erhalten.
+      - name: An Release anhaengen (Web-Flasher)
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHIP: esp32s3
+          BUILD: build
+        run: |
+          mkdir -p flasher
+          cp "$BUILD"/*.ino.bootloader.bin "flasher/$CHIP-bootloader.bin"
+          cp "$BUILD"/*.ino.partitions.bin "flasher/$CHIP-partitions.bin"
+          cp "$BUILD"/*.ino.bin            "flasher/$CHIP-app.bin"
+          cp "$(find ~/.arduino15/packages/esp32/hardware/esp32 -name boot_app0.bin | head -n1)" "flasher/$CHIP-boot_app0.bin"
+          ls -l flasher
+          gh release upload "${{ github.event.release.tag_name }}" flasher/*.bin --clobber --repo "$GITHUB_REPOSITORY"
       # Gegenprobe mit dem neueren Core (Arduino IDE nutzt 3.3.12), nur Kompiliertest
       - name: Kompilieren mit esp32-Core 3.3.12
         run: |
