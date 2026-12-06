@@ -45,6 +45,12 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
   <label>Port B (RX 5, TX 6) <span><select id="pbr"></select> <select id="pbb"></select></span></label>
   <label>Port C (RX 7, TX 8) <span><select id="pcr"></select> <select id="pcb"></select></span></label>
   <label>Moduladresse (WM) <select id="madr"></select></label>
+  <div id="sprow">
+  <label>LiPo Sensor 1 <select id="sp0"></select></label>
+  <label>LiPo Sensor 2 <select id="sp1"></select></label>
+  <label>LiPo Quelle <select id="spsrc"></select></label>
+  <p class="mut">FrSky FLVSS ab Werk: ID 2 (A1). Ein zweiter Sensor am selben Kabel braucht eine andere ID (z.&nbsp;B. ID 3). LiPo Quelle = Nummer der Zellspannungen im Sender (Sensor 1 und 2). Haben mehrere Module LiPo-Sensoren, jedem eine eigene Quelle geben. Quelle 8 nutzt der Router selbst für „Empfängerspannung als Zellen-Wert“. Gilt sofort.</p>
+  </div>
   <p class="mut">CRSF = weitere Module (Kette), S.Port = FLVSS/MLVSS über Diode, GPS = NMEA-Modul. Rollen und Baudraten gelten nach einem Neustart.</p>
   <div class="row"><button class="b" id="savePorts">Speichern</button><button class="s" id="rst1">Neustart</button><span id="pmsg" class="mut"></span></div>
  </div>
@@ -144,11 +150,14 @@ setInterval(funkPoll,1000);
 function loadCfg(){fetch('/api/config').then(function(r){return r.json();}).then(function(c){C=c;
   rcFillSelect($('pbr'),RC_ROLES,c.portb_role);rcFillBaud($('pbb'),c.portb_baud);
   rcFillSelect($('pcr'),RC_ROLES,c.portc_role);rcFillBaud($('pcb'),c.portc_baud);
+  rcFillSportId($('sp0'),c.sportId0);rcFillSportId($('sp1'),c.sportId1);rcFillSelect($('spsrc'),RC_SPORT_SRC,c.sportSrc);spRow();
   $('madr').value=c.moduleAddr;$('vmode').value=c.voltMode;$('vcorr').value=c.voltCorr;$('tsend').value=c.tempSend?1:0;
   $('ssid').value=c.ssid;$('ip').value=c.ip;$('dnam').value=c.devName;$('wauto').value=c.wifiAuto?1:0;$('wtmo').value=c.wifiTimeout;$('walw').value=c.wifiAlways?1:0;
   $('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;funkRows();});}
-['pbr','pcr'].forEach(function(id){$(id).onchange=function(){var b=rcRoleDefaultBaud(+this.value);if(b)$(id==='pbr'?'pbb':'pcb').value=String(b);};});
-$('savePorts').onclick=function(){post('/api/config',{portb_role:+$('pbr').value,portb_baud:+$('pbb').value,portc_role:+$('pcr').value,portc_baud:+$('pcb').value,moduleAddr:+$('madr').value})
+function spRow(){$('sprow').hidden=!(+$('pbr').value===2||+$('pcr').value===2);}
+['pbr','pcr'].forEach(function(id){$(id).onchange=function(){var b=rcRoleDefaultBaud(+this.value);if(b)$(id==='pbr'?'pbb':'pcb').value=String(b);spRow();};});
+$('savePorts').onclick=function(){post('/api/config',{portb_role:+$('pbr').value,portb_baud:+$('pbb').value,portc_role:+$('pcr').value,portc_baud:+$('pcb').value,moduleAddr:+$('madr').value,
+  sportId0:+$('sp0').value,sportId1:+$('sp1').value,sportSrc:+$('spsrc').value})
   .then(function(r){msg('pmsg',r,'Gespeichert. Ports gelten nach dem Neustart.');});};
 $('saveTele').onclick=function(){post('/api/config',{voltMode:+$('vmode').value,voltCorr:+$('vcorr').value,tempSend:$('tsend').value==='1'}).then(function(r){msg('tmsg',r,'Gespeichert.');});};
 $('saveSys').onclick=function(){var d={ssid:$('ssid').value,ip:$('ip').value,devName:$('dnam').value,wifiAuto:$('wauto').value==='1',wifiTimeout:+$('wtmo').value,wifiAlways:$('walw').value==='1'};
