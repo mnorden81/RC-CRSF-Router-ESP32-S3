@@ -32,6 +32,7 @@ struct RouterConfig {
     int8_t  voltCorr;          // Korrektur in 0,1 V, -5..+5
     bool    tempSend;          // Temperatur als CRSF-Telemetrie (0x0D)
     uint8_t sportPollId[2];    // S.Port Poll-Bytes Sensor 1/2
+    uint8_t sportSrc;          // v0.4.3: Index Zellen-Quelle (0 = Quelle 1+2), NVS "spsrc"
     bool    ledRgb;            // LED-Farbreihenfolge: true = RGB (S3-Zero), false = GRB (WS2812-Standard)
     uint8_t input;             // IN_* (v0.4.0, NVS "input")
     FunkConfig funk;           // Funk (v0.4.0, NVS fkid/fkch/fkpwr/fkrate/fkback)

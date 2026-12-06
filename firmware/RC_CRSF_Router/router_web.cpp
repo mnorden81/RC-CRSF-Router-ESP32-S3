@@ -38,6 +38,7 @@ static String configJson() {
     j += ",\"tempSend\":" + String(cfg.tempSend ? "true" : "false");
     j += ",\"sportId0\":" + String(cfg.sportPollId[0]);
     j += ",\"sportId1\":" + String(cfg.sportPollId[1]);
+    j += ",\"sportSrc\":" + String(cfg.sportSrc);
     j += ",\"input\":" + String(cfg.input);
     j += ",\"funk_id\":" + String(cfg.funk.id) + ",\"funk_ch\":" + String(cfg.funk.ch);
     j += ",\"funk_pwr\":" + String(cfg.funk.pwr) + ",\"funk_rate\":" + String(cfg.funk.rateMs);
@@ -75,6 +76,7 @@ static void handleConfigPost() {
     if (webJsonBool(b, "tempSend", f))   cfg.tempSend = f;
     if (webJsonInt(b, "sportId0", i))    cfg.sportPollId[0] = (uint8_t)i;
     if (webJsonInt(b, "sportId1", i))    cfg.sportPollId[1] = (uint8_t)i;
+    if (webJsonInt(b, "sportSrc", i))    cfg.sportSrc = (uint8_t)i;   // cfgSave() prueft die Grenzen
     if (webJsonInt(b, "input", i))       cfg.input = (uint8_t)i;
     if (webJsonInt(b, "funk_id", i))     cfg.funk.id = (uint8_t)constrain(i, 1, 255);
     if (webJsonInt(b, "funk_ch", i))     cfg.funk.ch = (uint8_t)constrain(i, 1, 13);

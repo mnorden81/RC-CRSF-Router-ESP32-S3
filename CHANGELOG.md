@@ -2,6 +2,11 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.4.3 (RC_Common 1.6.0)
+- LiPo-Sensoren (FrSky FLVSS/MLVSS an Port B/C mit Rolle S.Port) einstellbar: „LiPo Sensor 1“ und „LiPo Sensor 2“ wählen die Physical ID (ID 1–28, Werkseinstellung ID 2 = A1 und ID 3 = 22), „LiPo Quelle“ die Nummer der Zellspannungen im Sender (1+2 bis 15+16, Werkseinstellung 1+2). Haben mehrere Module LiPo-Sensoren, bekommt jedes eine eigene Quelle, sonst überschreiben sich die Werte im Sender. Vorher waren die IDs fest A1/22 (nur per API änderbar) und die Quelle fest 1+2.
+- Lua: Ordner „Ports“, Felder 36–38, nur sichtbar, wenn ein Port S.Port ist. WebUI: Reiter „Ports“. Wirkt sofort. NVS `spsrc` neu (`spid0 spid1` wie bisher), auch im Export/Import. Hinweis: Quelle 8 nutzt der Router selbst für „Empfängerspannung als Zellen-Wert“.
+- Noch nicht auf Hardware getestet.
+
 ## v0.4.2 (RC_Common 1.5.2)
 - RC_Common 1.5.2 (CRSF_ESP32 1.2.1): CRSF-Kommandos unabhängig von der Zieladresse. Für den Router ohne Wirkung (er wertet keine WM-Befehle aus), nur damit alle Kopien gleich bleiben.
 

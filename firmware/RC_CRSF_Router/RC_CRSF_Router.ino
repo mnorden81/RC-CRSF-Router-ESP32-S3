@@ -75,9 +75,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 4
-#define FW_PATCH 2
-static const char*   FW_VERSION       = "0.4.2";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 42
+#define FW_PATCH 3
+static const char*   FW_VERSION       = "0.4.3";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 43
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -122,7 +122,8 @@ void routerRequestRestart() { cfgSave(); restartAtMs = millis() + 500; if (!rest
 // 25 Neustart       26 Info Geraetename  27 LED Reihenfolge
 // 28 Ordner Funk    29 Eingang  30 Kennung  31 Kanal  32 Leistung
 //                   33 Kanaele alle (Zentrale)  34 Rueckkanal (Teilnehmer)  35 Info Verbindung
-static constexpr uint8_t LUA_COUNT = 35;
+// 36 LiPo Sensor 1  37 LiPo Sensor 2  38 LiPo Quelle (v0.4.3, Ordner Ports, nur bei S.Port)
+static constexpr uint8_t LUA_COUNT = 38;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, sizeof(luaItems) / sizeof(luaItems[0]));
 
@@ -145,6 +146,14 @@ static void luaShowPortsFolder(uint8_t, LuaView& v, char* buf) {
 }
 static void luaViewBaud(uint8_t a, LuaView& v, char*) { if (luaGetRole(a) == 0) v.hidden = true; }
 static void    luaSetBaud(uint8_t a, uint8_t v) { cfg.common.baud[a] = uartBaudFromIndex(v); cfgMarkDirty(); }
+// v0.4.3: S.Port-Sensoren (RC_Common 1.6.0), wirken sofort, sichtbar bei Rolle S.Port
+static uint8_t luaGetSportId(uint8_t a)            { uint8_t x = sportPollToIndex(cfg.sportPollId[a]); return x < SPORT_ID_COUNT ? x : 1; }
+static void    luaSetSportId(uint8_t a, uint8_t v) { cfg.sportPollId[a] = sportPollFromIndex(v); cfgMarkDirty(); }
+static uint8_t luaGetSportSrc(uint8_t)             { return cfg.sportSrc; }
+static void    luaSetSportSrc(uint8_t, uint8_t v)  { cfg.sportSrc = sportSourceClamp(v); cfgMarkDirty(); }
+static void luaViewSport(uint8_t, LuaView& v, char*) {
+    if (luaGetRole(0) != UROLE_SPORT && luaGetRole(1) != UROLE_SPORT) v.hidden = true;
+}
 static uint8_t luaGetAddr(uint8_t)              { return (uint8_t)constrain(cfg.common.moduleAddr, 0, 15); }
 static void    luaSetAddr(uint8_t, uint8_t v)   { cfg.common.moduleAddr = v; crsf.setDeviceAddress(ownAddr()); funk.setCrsfAddr(ownAddr()); cfgMarkDirty(); }
 
@@ -263,6 +272,10 @@ static void buildLuaMenu() {
     m.select(33, 28, "Kanaele alle (Neustart)", FUNK_RATE_OPTIONS, luaGetFunk, luaSetFunk, 3)->view = luaViewFunkRate;
     m.select(34, 28, "Rueckkanal (Neustart)", "Aus;An", luaGetFunk, luaSetFunk, 4)->view = luaViewFunkBack;
     m.info(35, 28, "Verbindung", "")->view = luaViewFunkInfo;
+    // v0.4.3: LiPo-Sensoren (S.Port) im Ordner Ports
+    m.select(36, 2, "LiPo Sensor 1", sportPollOptions(), luaGetSportId, luaSetSportId, 0)->view = luaViewSport;
+    m.select(37, 2, "LiPo Sensor 2", sportPollOptions(), luaGetSportId, luaSetSportId, 1)->view = luaViewSport;
+    m.select(38, 2, "LiPo Quelle", sportSourceOptions(), luaGetSportSrc, luaSetSportSrc)->view = luaViewSport;
 }
 
 // ======== Status-LED ==================================================
@@ -421,6 +434,7 @@ void setup() {
     else if (waitForWifiButton()) webEnableAP();
 
     sportLipoUsePollIds(cfg.sportPollId);
+    sportLipoUseSourceIndex(&cfg.sportSrc);   // v0.4.3
     uartPorts[0].role = cfg.common.role[0]; uartPorts[0].baud = cfg.common.baud[0];
     uartPorts[1].role = cfg.common.role[1]; uartPorts[1].baud = cfg.common.baud[1];
     uartPortsBegin(uartPorts, 2, crsf, true);

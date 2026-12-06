@@ -42,6 +42,9 @@ PST.register('mock_router', function (variant, ctx) {
     return M.handle(m, path, q, b);
   }
   // ── Lua, Funktionsnamen wie in RC_CRSF_Router.ino ──
+  // v0.4.3: Poll-Bytes der Physical IDs 1..28 (RC_Common uart_roles.cpp)
+  var SP_POLL = [0x00, 0xA1, 0x22, 0x83, 0xE4, 0x45, 0xC6, 0x67, 0x48, 0xE9, 0x6A, 0xCB, 0xAC, 0x0D,
+    0x8E, 0x2F, 0xD0, 0x71, 0xF2, 0x53, 0x34, 0x95, 0x16, 0xB7, 0x98, 0x39, 0xBA, 0x1B];
   var BAUDS = [1, 9600, 19200, 38400, 57600, 115200, 230400, 420000], ROLE_BAUD = [0, 420000, 57600, 1, 115200];
   function role(a) { return a ? C.portc_role : C.portb_role; }
   var funkCfg = { get id() { return C.funk_id; }, set id(v) { C.funk_id = v; }, get ch() { return C.funk_ch; }, set ch(v) { C.funk_ch = v; },
@@ -55,7 +58,9 @@ PST.register('mock_router', function (variant, ctx) {
       luaGetWifiNow: function () { return apActive ? 1 : 0; }, luaGetWifiAuto: function () { return C.wifiAuto ? 1 : 0; },
       luaGetWifiTmo: function () { return C.wifiTimeout; }, luaGetWifiAlw: function () { return C.wifiAlways ? 1 : 0; },
       luaGetLedRgb: function () { return ledGrb; }, luaGetRestart: function () { return restart; },
-      luaGetInput: function () { return C.input; }
+      luaGetInput: function () { return C.input; },
+      luaGetSportId: function (a) { var x = SP_POLL.indexOf(a ? C.sportId1 : C.sportId0); return x < 0 ? 1 : x; },
+      luaGetSportSrc: function () { return C.sportSrc; }
     },
     set: {
       luaSetRole: function (a, v) { var k = a ? 'portc' : 'portb'; if (v !== C[k + '_role'] && ROLE_BAUD[v] && v !== 4) C[k + '_baud'] = ROLE_BAUD[v]; C[k + '_role'] = v; },
@@ -66,13 +71,16 @@ PST.register('mock_router', function (variant, ctx) {
       luaSetWifiTmo: function (a, v) { C.wifiTimeout = v; }, luaSetWifiAlw: function (a, v) { C.wifiAlways = !!v; },
       luaSetLedRgb: function (a, v) { ledGrb = v ? 1 : 0; },
       luaSetRestart: function (a, v) { if (v) { restart = 1; setTimeout(function () { restart = 0; PST.reboot(); }, 300); } },
-      luaSetInput: function (a, v) { C.input = v; }
+      luaSetInput: function (a, v) { C.input = v; },
+      luaSetSportId: function (a, v) { C[a ? 'sportId1' : 'sportId0'] = SP_POLL[v]; },
+      luaSetSportSrc: function (a, v) { C.sportSrc = v; }
     },
     views: {
       luaShowVersion: function (it, v) { v.text = ctx.variant.version + ' S3'; },
       luaShowName: function (it, v) { v.text = C.devName; },
       luaShowPortsFolder: function (it, v) { v.name = 'Ports (B ' + ROLES[role(0)] + ', C ' + ROLES[role(1)] + ')'; },
       luaViewBaud: function (it, v) { if (!role(it.arg)) v.hidden = true; },
+      luaViewSport: function (it, v) { if (role(0) !== 2 && role(1) !== 2) v.hidden = true; },
       luaViewVCorr: function (it, v) { if (!C.voltMode) v.hidden = true; },
       luaShowVolt: function (it, v) { v.text = status().volt.toFixed(2) + ' V'; },
       luaShowTemp: function (it, v) { v.text = '41.5 C'; },

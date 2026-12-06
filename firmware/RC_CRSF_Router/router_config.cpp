@@ -26,8 +26,9 @@ void cfgDefaults() {
     cfg.voltMode       = VOLT_OFF; // erst einschalten, wenn der Spannungsteiler bestueckt ist
     cfg.voltCorr       = 0;
     cfg.tempSend       = false;
-    cfg.sportPollId[0] = 0xA1;     // Physical ID 1 (Werkseinstellung FLVSS)
-    cfg.sportPollId[1] = 0x22;     // Physical ID 2
+    cfg.sportPollId[0] = SPORT_POLL_DEFAULT[0];   // Physical ID 2 = A1 (Werkseinstellung FLVSS)
+    cfg.sportPollId[1] = SPORT_POLL_DEFAULT[1];   // Physical ID 3 = 22
+    cfg.sportSrc       = 0;                       // Quelle 1+2
     cfg.ledRgb         = true;     // S3-Zero: Rot und Gruen sind gegenueber WS2812 vertauscht
     cfg.input          = IN_CABLE;
     cfg.funk           = FunkConfig();
@@ -40,6 +41,9 @@ void cfgSanitize() {
     if (cfg.voltCorr < -5) cfg.voltCorr = -5;
     if (cfg.voltCorr > 5)  cfg.voltCorr = 5;
     if (cfg.input > IN_FUNK) cfg.input = IN_CABLE;
+    for (uint8_t i = 0; i < 2; i++)   // v0.4.3: nur gueltige Poll-Bytes
+        if (sportPollToIndex(cfg.sportPollId[i]) >= SPORT_ID_COUNT) cfg.sportPollId[i] = SPORT_POLL_DEFAULT[i];
+    cfg.sportSrc = sportSourceClamp(cfg.sportSrc);
     funkConfigClamp(cfg.funk);
 }
 
@@ -53,6 +57,7 @@ void cfgLoad() {
     cfg.tempSend       = p.getInt("tsend", cfg.tempSend ? 1 : 0) != 0;
     cfg.sportPollId[0] = (uint8_t)p.getInt("spid0", cfg.sportPollId[0]);
     cfg.sportPollId[1] = (uint8_t)p.getInt("spid1", cfg.sportPollId[1]);
+    cfg.sportSrc       = (uint8_t)p.getInt("spsrc", cfg.sportSrc);
     cfg.ledRgb         = p.getInt("ledrgb", cfg.ledRgb ? 1 : 0) != 0;
     cfg.input          = (uint8_t)p.getInt("input", cfg.input);
     funkConfigLoad(p, cfg.funk);
@@ -70,6 +75,7 @@ void cfgSave() {
     p.putInt("tsend", cfg.tempSend ? 1 : 0);
     p.putInt("spid0", cfg.sportPollId[0]);
     p.putInt("spid1", cfg.sportPollId[1]);
+    p.putInt("spsrc", cfg.sportSrc);
     p.putInt("ledrgb", cfg.ledRgb ? 1 : 0);
     p.putInt("input", cfg.input);
     funkConfigSave(p, cfg.funk);
