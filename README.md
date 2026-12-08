@@ -135,6 +135,8 @@ Schlägt das Update fehl, läuft die alte Firmware einfach weiter. Das Modul bei
 
 Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw) und Baudrate von Port B und C werden im Lua-Menü (Ordner „Ports“) oder in der WebUI eingestellt und gelten nach einem Neustart. S.Port wird extern mit einer Diode (1N4148, Ring zum Sensor) auf eine Leitung gebracht, dazu notwendig ein Widerstand 10 kΩ von der Signalleitung nach GND.
 
+**Anleitung S.Port-Kabel (LiPo-Sensor FLVSS):** Pinbild des S3-Zero, Kabel mit Diode und Widerstand, Einstellung im Lua-Menü: [Anleitung öffnen](https://raw.githack.com/mnorden81/RC-CRSF-Router-ESP32-S3/main/docs/sport-kabel.html) (Datei [`docs/sport-kabel.html`](docs/sport-kabel.html)). Empfohlen ist Port B: TX = GPIO6 an die Anode der 1N4148, RX = GPIO5 direkt an die Signalleitung, 10 kΩ von GPIO5 nach GND.
+
 ## Aufbau des Repos
 
 | Ordner | Inhalt |
@@ -142,7 +144,7 @@ Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw) und Baudrate von Port B u
 | `firmware/` | Firmware: Arduino-Sketch `RC_CRSF_Router/` und das erste Gerüst v0.2.0 |
 | `hardware/` | Schaltplan und Platine (folgt) |
 | `CHANGELOG.md` | alle Versionen mit Änderungen |
-| `docs/` | erster Projektentwurf (`PROJEKT.md`, Archiv), Bilder |
+| `docs/` | Anleitung S.Port-Kabel (`sport-kabel.html`), erster Projektentwurf (`PROJEKT.md`, Archiv), Bilder |
 
 ## Verwandte Projekte
 
