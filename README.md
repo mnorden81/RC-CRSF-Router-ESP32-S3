@@ -46,12 +46,23 @@ Gleiches Schema in allen Modulen (seit v0.3.8 / RC_Common 1.4.0):
 | gelb Doppelblitz | doppelte Port-Rolle |
 | violett statt grün/rot | WLAN ist an (Muster bleibt: langsam = OK, schnell = Failsafe, Aufblitzen = kein Signal) |
 | blau blinkend (3 s nach dem Start) | jetzt BOOT drücken = WLAN an |
+| BOOT gehalten: blau / rot blinkend / rot | 2–5 s = WLAN beim Loslassen / weiter halten / 10–15 s = beim Loslassen Werkseinstellung |
 
 Beim ESP32-S3-Zero sind Rot und Grün in der LED vertauscht. Die Vorgabe „LED Reihenfolge: RGB (S3-Zero)“ im Lua-Menü gleicht das aus; bei einem Board mit Standard-WS2812 dort „GRB“ wählen.
 
 ## WLAN
 
-Access Point **CRSF-Router**, Passwort `123456789`, Seite http://192.168.1.1. Einschalten über BOOT-Taste (3 s nach dem Start drücken oder im Betrieb jederzeit 2 s halten, das schaltet auch wieder aus), Lua „WLAN jetzt“, automatisch nach 60 s ohne RC-Signal oder „WLAN dauerhaft an“ (Vorgabe aus).
+Access Point **CRSF-Router**, Passwort `123456789`, Seite http://192.168.1.1. Einschalten über BOOT-Taste (3 s nach dem Start drücken oder im Betrieb jederzeit 2–5 s halten und loslassen, das schaltet auch wieder aus), Lua „WLAN jetzt“, automatisch nach 60 s ohne RC-Signal oder „WLAN dauerhaft an“ (Vorgabe aus).
+
+### Werkseinstellung (ab v0.4.4)
+
+Setzt alle Einstellungen zurück (Eingang, Adresse, Ports und Rollen, Spannung, Temperatur, LiPo-Sensoren, WLAN, Gerätename, Funk-Kopplung, LED-Reihenfolge) und startet neu. Die Flash-Backups bleiben. Danach WLAN wieder **CRSF-Router**, Passwort `123456789`, http://192.168.1.1.
+
+- **Weboberfläche:** Reiter „WLAN & System“ → „Werkseinstellung“ → „Zurücksetzen …“, dann „Ja, zurücksetzen“.
+- **Lua-Menü:** Ordner „Werkseinstellung“ → „Zuruecksetzen“ erst auf „Sicher?“, dann innerhalb von 10 s auf „JA, jetzt“.
+- **BOOT-Taste im Betrieb:** 10–15 s halten (LED blinkt rot, ab 10 s Dauer-Rot) und loslassen. Länger als 15 s = abgebrochen.
+
+Vorher legt der Router eine **Rückhol-Kopie** an. „Letzten Reset rückgängig“ (Web) bzw. „Reset rueckgaengig“ (Lua) holt die alten Einstellungen zurück.
 
 ## Firmware flashen
 
@@ -115,7 +126,7 @@ GitHub baut die Firmware bei jeder Änderung automatisch (Workflow „Firmware b
 ### Weg 3: Update per WLAN (OTA)
 
 1. Die Datei `RC_CRSF_Router.ino.bin` besorgen: aus GitHub (Weg 1, Schritte 1–4) oder in der Arduino IDE mit **Sketch → Kompilierte Binärdatei exportieren** (liegt dann im Sketch-Ordner unter `build/`). Nicht die `.merged.bin` nehmen.
-2. WLAN des Routers einschalten: BOOT-Taste im Betrieb 2 s halten (oder Lua „WLAN jetzt“, siehe [WLAN](#wlan)). Name **CRSF-Router**, Passwort `123456789`.
+2. WLAN des Routers einschalten: BOOT-Taste im Betrieb 2–5 s halten und loslassen (oder Lua „WLAN jetzt“, siehe [WLAN](#wlan)). Name **CRSF-Router**, Passwort `123456789`.
 3. Mit Handy oder PC in dieses WLAN gehen und im Browser http://192.168.1.1 öffnen.
 4. Karte **Firmware-Update**: die `.bin`-Datei auswählen und hochladen. Das Modul startet danach neu, die Einstellungen bleiben erhalten.
 

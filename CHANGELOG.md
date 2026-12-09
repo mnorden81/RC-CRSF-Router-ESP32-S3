@@ -2,6 +2,12 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.4.4 (RC_Common 1.7.0)
+- **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich in allen Modulen, RC_Common `factory_reset`). Bisher gab es beim Router keinen Reset. Löscht den NVS-Bereich `router` komplett und startet neu; Flash-Backups bleiben. Vorher legt der Router eine Rückhol-Kopie an, „Letzten Reset rückgängig“ / Lua „Reset rueckgaengig“ spielt sie zurück.
+- Auslöser: WebUI Reiter „WLAN & System“, Karte „Werkseinstellung“; Lua-Ordner „Werkseinstellung“ (Felder 39–42, „Sicher?“ und innerhalb von 10 s „JA, jetzt“); BOOT-Taste im Betrieb 10–15 s halten und loslassen (LED blinkt rot, ab 10 s Dauer-Rot, über 15 s = Abbruch).
+- BOOT-Taste im Betrieb: WLAN jetzt mit 2–5 s halten und **loslassen** (vorher nach 2 s ohne Loslassen).
+- Noch nicht auf Hardware getestet.
+
 ## v0.4.3 (RC_Common 1.6.0)
 - LiPo-Sensoren (FrSky FLVSS/MLVSS an Port B/C mit Rolle S.Port) einstellbar: „LiPo Sensor 1“ und „LiPo Sensor 2“ wählen die Physical ID (ID 1–28, Werkseinstellung ID 2 = A1 und ID 3 = 22), „LiPo Quelle“ die Nummer der Zellspannungen im Sender (1+2 bis 15+16, Werkseinstellung 1+2). Haben mehrere Module LiPo-Sensoren, bekommt jedes eine eigene Quelle, sonst überschreiben sich die Werte im Sender. Vorher waren die IDs fest A1/22 (nur per API änderbar) und die Quelle fest 1+2.
 - Lua: Ordner „Ports“, Felder 36–38, nur sichtbar, wenn ein Port S.Port ist. WebUI: Reiter „Ports“. Wirkt sofort. NVS `spsrc` neu (`spid0 spid1` wie bisher), auch im Export/Import. Hinweis: Quelle 8 nutzt der Router selbst für „Empfängerspannung als Zellen-Wert“.

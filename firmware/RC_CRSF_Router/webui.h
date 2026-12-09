@@ -22,6 +22,7 @@ h2{font-size:15px;margin:0 0 8px}
 label{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;flex-wrap:wrap}
 select,input{font:inherit;color:var(--ink);background:var(--p);border:1px solid var(--line);border-radius:5px;padding:3px 6px}
 button.b{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:5px;padding:5px 12px;cursor:pointer}
+button.d{font:inherit;border:1px solid var(--bad);background:var(--bad);color:#fff;border-radius:5px;padding:5px 12px;cursor:pointer}
 button.s{font:inherit;border:1px solid var(--line);background:var(--p);color:var(--ink);border-radius:5px;padding:5px 12px;cursor:pointer}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
 .bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}.mut{color:var(--mut);font-size:12px}
@@ -100,11 +101,17 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
   <div class="row"><button class="s" id="exp">Export als Datei</button><label class="s" style="padding:5px 12px;border:1px solid var(--line);border-radius:5px">Import <input type="file" id="imp" accept=".json" hidden></label></div>
   <p id="bmsg" class="mut"></p>
  </div>
+ <div class="card"><h2>Werkseinstellung</h2><div id="rc-factory"></div></div>
  <div class="card"><h2>Firmware-Update</h2>
   <div class="row"><input type="file" id="ota" accept=".bin"></div><p id="omsg" class="mut"></p></div>
 </section>
 </main>
 <script src="/rc_common.js"></script>
+<script>
+rcFactoryCard(document.getElementById('rc-factory'),{btn:'d',btn2:'s',
+  items:['Eingang Kabel/Funk, Modul-Adresse','Ports und Rollen, Baudraten','Spannung, Temperatur, LiPo-Sensoren','WLAN-Name, Passwort, Gerätename','Funk-Kopplung, LED-Reihenfolge'],
+  keep:'Flash-Backups'});
+</script>
 <script>
 var $=function(i){return document.getElementById(i);},C={};
 function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d||{})}).then(function(r){return r.json();}).catch(function(){return {ok:false,error:'offline'};});}

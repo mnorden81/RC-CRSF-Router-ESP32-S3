@@ -37,7 +37,7 @@
 // ── BOOT-Taste (GPIO0): innerhalb von 3 s nach dem Start druecken = WLAN an
 #define PIN_BOOT_BUTTON 0
 #define WIFI_BUTTON_WINDOW_MS 3000
-// Im Betrieb: BOOT 2 s halten = WLAN an/aus
+// Im Betrieb: BOOT 2-5 s halten und loslassen = WLAN an/aus, 10-15 s = Werkseinstellung (v0.4.4, RC_Common FactoryButton)
 #define WIFI_BUTTON_HOLD_MS   2000
 
 // ── Empfaengerspannung: Spannungsteiler an ADC1_CH0 ──────────────────

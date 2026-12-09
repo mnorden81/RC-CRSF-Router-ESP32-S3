@@ -7,6 +7,7 @@
 #include "src/RC_Common/web_common.h"
 #include "src/RC_Common/config_backup.h"
 #include "src/RC_Common/funk_link.h"
+#include "src/RC_Common/factory_reset.h"
 
 extern FunkLink funk;   // RC_CRSF_Router.ino (v0.4.0)
 
@@ -96,6 +97,7 @@ void webBegin() {
     webCommonRegister(server, cfgSave);
     cfgBackupRegister(server);
     funk.registerWeb(server);   // v0.4.0: /api/funk, /api/funk/reset
+    rcFactoryRegister(server);  // v0.4.4: /api/factory, Werkseinstellung + Rueckholen
     server.onNotFound([]() { server.send(404, "text/plain", "Nicht gefunden"); });
 }
 
