@@ -15,6 +15,12 @@ PST.register('mock_router', function (variant, ctx) {
     funkCfg: function () { return { id: C.funk_id, ch: C.funk_ch, pwr: C.funk_pwr, rate: C.funk_rate, back: C.funk_back }; },
     backupData: function () { return C; }
   });
+  // v0.4.4: Werkseinstellung mit Rueckhol-Kopie (NVS "router")
+  var C0 = PST.copy(C);
+  var factory = PST.factory({ ap: 'CRSF-Router', sounds: false,
+    save: function () { return { c: PST.copy(C), led: ledGrb }; },
+    load: function (x) { PST.assign(C, x.c); ledGrb = x.led; },
+    reset: function () { var v = C.version; PST.assign(C, C0); if (v != null) C.version = v; ledGrb = 0; } });
   var t0 = Date.now();
   function status() {
     var s = JSON.parse(JSON.stringify(M.get('/api/status'))), t = (Date.now() - t0) / 1000;
@@ -30,7 +36,7 @@ PST.register('mock_router', function (variant, ctx) {
     return s;
   }
   function handle(m, path, q, b) {
-    var r = common.handle(m, path, q, b); if (r) return r;
+    var r = factory.handle(m, path, q) || common.handle(m, path, q, b); if (r) return r;
     if (path === '/api/status') return PST.json(status());
     if (path === '/api/restart') { setTimeout(PST.reboot, 300); return PST.json({ ok: true }); }
     if (path === '/api/config' && m === 'POST') {
@@ -50,7 +56,7 @@ PST.register('mock_router', function (variant, ctx) {
   var funkCfg = { get id() { return C.funk_id; }, set id(v) { C.funk_id = v; }, get ch() { return C.funk_ch; }, set ch(v) { C.funk_ch = v; },
     get pwr() { return C.funk_pwr; }, set pwr(v) { C.funk_pwr = v; }, get rate() { return C.funk_rate; }, set rate(v) { C.funk_rate = v; },
     get back() { return C.funk_back; }, set back(v) { C.funk_back = !!v; } };
-  var lua = PST.mergeLua({
+  var lua = PST.mergeLua({ get: {}, set: {}, views: {} }, factory.lua, {
     get: {
       luaGetRole: function (a) { return role(a); }, luaGetBaud: function (a) { return Math.max(0, BAUDS.indexOf(a ? C.portc_baud : C.portb_baud)); },
       luaGetAddr: function () { return C.moduleAddr; }, luaGetVMode: function () { return C.voltMode; },

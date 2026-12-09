@@ -42,7 +42,8 @@
    gelb Doppelblitz   doppelte Port-Rolle
    violett            statt gruen/rot, wenn das WLAN an ist (Muster bleibt)
    blau blinkend      3 s nach dem Start: BOOT druecken = WLAN an
-   Im Betrieb: BOOT 2 s halten = WLAN an/aus
+   Im Betrieb: BOOT 2-5 s halten und loslassen = WLAN an/aus,
+               10-15 s = Werkseinstellung (LED blinkt rot, dann Dauer-Rot)
 
    ── Telemetrie ────────────────────────────────────────────────────────
    Empfaengerspannung (Spannungsteiler an GPIO1) als RxBt oder Zellen-Wert,
@@ -68,6 +69,7 @@
 #include "src/RC_Common/wifi_failsafe.h"
 #include "src/RC_Common/status_led.h"
 #include "src/RC_Common/funk_link.h"
+#include "src/RC_Common/factory_reset.h"   // v0.4.4: Werkseinstellung
 #include "pins.h"
 #include "router_config.h"
 #include "router_web.h"
@@ -75,9 +77,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 4
-#define FW_PATCH 3
-static const char*   FW_VERSION       = "0.4.3";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 43
+#define FW_PATCH 4
+static const char*   FW_VERSION       = "0.4.4";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 44
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -123,7 +125,8 @@ void routerRequestRestart() { cfgSave(); restartAtMs = millis() + 500; if (!rest
 // 28 Ordner Funk    29 Eingang  30 Kennung  31 Kanal  32 Leistung
 //                   33 Kanaele alle (Zentrale)  34 Rueckkanal (Teilnehmer)  35 Info Verbindung
 // 36 LiPo Sensor 1  37 LiPo Sensor 2  38 LiPo Quelle (v0.4.3, Ordner Ports, nur bei S.Port)
-static constexpr uint8_t LUA_COUNT = 38;
+static constexpr uint8_t FACTORY_FI = 39;   // v0.4.4: Ordner "Werkseinstellung" (39-42)
+static constexpr uint8_t LUA_COUNT = 42;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, sizeof(luaItems) / sizeof(luaItems[0]));
 
@@ -276,12 +279,16 @@ static void buildLuaMenu() {
     m.select(36, 2, "LiPo Sensor 1", sportPollOptions(), luaGetSportId, luaSetSportId, 0)->view = luaViewSport;
     m.select(37, 2, "LiPo Sensor 2", sportPollOptions(), luaGetSportId, luaSetSportId, 1)->view = luaViewSport;
     m.select(38, 2, "LiPo Quelle", sportSourceOptions(), luaGetSportSrc, luaSetSportSrc)->view = luaViewSport;
+    // v0.4.4: Werkseinstellung (RC_Common factory_reset, gleich in allen Modulen)
+    factoryLuaAdd(m, FACTORY_FI);
+    static_assert(FACTORY_FI + 3 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
 }
 
 // ======== Status-LED ==================================================
 // Farben und Muster aus RC_Common 1.4.0 (gleiches Schema in allen Modulen).
 // Gelber Doppelblitz heisst hier: doppelte Port-Rolle.
 static StatusLed statusLed;
+static FactoryButton bootBtn;   // v0.4.4, siehe checkWifiButton()
 
 static void updateLed() {
     unsigned long now = millis();
@@ -299,6 +306,8 @@ static void updateLed() {
                                                                   : "gelb Doppelblitz: doppelte Port-Rolle")
                                                : statusLedText(ledMode, dup, webApActive());
     statusLed.setRgbOrder(cfg.ledRgb);
+    uint8_t r, g, b;   // v0.4.4: BOOT-Taste gehalten -> blau / rot blinkend / rot
+    if (factoryButtonLook(bootBtn.phase(now), now, true, r, g, b)) { statusLed.writeRgb(r, g, b); return; }
     statusLed.update(ledMode, now, dup, webApActive());
 }
 
@@ -318,21 +327,18 @@ static bool waitForWifiButton() {
     return pressed;
 }
 
-// BOOT-Taste im Betrieb: 2 s gedrueckt halten = WLAN an/aus (einmal je Druck)
+// BOOT-Taste im Betrieb, ausgewertet beim Loslassen (v0.4.4, RC_Common
+// FactoryButton): 2-5 s = WLAN an/aus, 10-15 s = Werkseinstellung,
+// > 15 s = abgebrochen. Erst scharf nach dem ersten Loslassen.
 static void checkWifiButton(unsigned long now) {
-    static unsigned long downSince = 0;
-    static bool done = true;    // erst nach dem Loslassen scharf (Taste beim Start)
-    if (digitalRead(PIN_BOOT_BUTTON) == LOW) {
-        if (!downSince) downSince = now ? now : 1;
-        if (!done && now - downSince >= WIFI_BUTTON_HOLD_MS) {
-            done = true;
-            if (webApActive()) webDisableAP(); else webEnableAP();
-        }
-    } else {
-        downSince = 0;
-        done = false;
-    }
+    uint8_t ev = bootBtn.update(digitalRead(PIN_BOOT_BUTTON) == LOW, now);
+    if (ev == FBTN_EV_WIFI) { if (webApActive()) webDisableAP(); else webEnableAP(); }
+    else if (ev == FBTN_EV_RESET) { Serial.println("BOOT-Taste: Werkseinstellung"); rcFactoryRequest(RC_FACTORY_RESET); }
 }
+
+// v0.4.4: Werkseinstellung, loescht NVS "router" komplett (Flash-Backups bleiben)
+static const char* const FACTORY_NS[] = {"router"};
+static const RcFactoryConfig FACTORY_CFG = {FACTORY_NS, 1, nullptr, 0, "CRSF-Router", false, nullptr};
 
 // Fehlersuche: was kommt am Eingang (Port A) an? Alle 2 s auf USB
 static void printUplinkDiag(unsigned long now) {
@@ -414,6 +420,7 @@ String routerStatusJson() {
 void setup() {
     Serial.begin(115200);
     cfgLoad();
+    rcFactoryBegin(FACTORY_CFG);   // v0.4.4
     pinMode(PIN_BOOT_BUTTON, INPUT_PULLUP);
     statusLed.begin(PIN_STATUS_LED, true);
     statusLed.setRgbOrder(cfg.ledRgb);
@@ -447,6 +454,7 @@ void setup() {
 
 void loop() {
     unsigned long now = millis();
+    rcFactoryLoop();   // v0.4.4: Werkseinstellung/Rueckholen, startet danach neu
     webLoop();
     uartPortsUpdate();
 
