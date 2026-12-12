@@ -2,7 +2,7 @@
 
 CRSF-Verteiler für ELRS-Empfänger auf einem **ESP32-S3-Zero**. Der Router hängt an einem freien CRSF-Port des Empfängers und verteilt CRSF auf zwei weitere Ports (Port B und Port C). So lassen sich mehrere Module an einem Empfänger betreiben und verketten: RC-Multiswitch C3/S3, Multiswitch Basis (Ziege-One), Soundmodule, G030-Multiswitch und weitere Router.
 
-> **Stand:** Firmware v0.4.2 (Funk, noch nicht auf Hardware getestet) als fertiger Arduino-Sketch auf Basis von **RC_Common 1.5.3** (`firmware/RC_CRSF_Router/`). Gebaut über GitHub Actions; Port A und Telemetrie am 04.11.2026 auf Hardware getestet. Das erste Gerüst v0.2.0 liegt zum Vergleich in `firmware/v0.2.0-geruest/`. Alle Versionen: [CHANGELOG.md](CHANGELOG.md).
+> **Stand:** Firmware v0.4.4 (Werkseinstellung) als fertiger Arduino-Sketch auf Basis von **RC_Common 1.7.0** (`firmware/RC_CRSF_Router/`). Gebaut über GitHub Actions; Port A und Telemetrie am 04.11.2026 auf Hardware getestet. Funk-Eingang (ab v0.4.0), LiPo-Einstellungen (v0.4.3) und Werkseinstellung (v0.4.4) sind noch nicht auf Hardware getestet. Fertige Firmware: [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/), Modul „CRSF-Router S3“; jede neue Version oben in der CHANGELOG.md wird beim Merge automatisch als Release freigegeben. Das erste Gerüst v0.2.0 liegt zum Vergleich in `firmware/v0.2.0-geruest/`. Alle Versionen: [CHANGELOG.md](CHANGELOG.md).
 
 ![Testaufbau: TX16S zeigt CRSF-Router@15 und zwei Sound-Minis hinter dem Router](docs/bilder/testaufbau.jpg)
 
@@ -20,7 +20,7 @@ Rund zwei Minuten Überblick über das ganze CRSF-Ökosystem: CRSF-Router, Multi
 
 Das ganze System auf dem Tisch: Am ELRS-Empfänger hängt ein [ESP32_ESP-NOW_CRSF-Link](https://github.com/mnorden81/ESP32_ESP-NOW_CRSF-Link) per Kabel. Zwei Multiswitch, ein Sound Mini und ein Multiswitch-Sound S3 empfangen per ESP-NOW-Funk, und alle fünf Geräte erscheinen im ELRS-Lua des Senders. Getestet am 01.12.2026.
 
-## Funktionen (v0.4.2)
+## Funktionen (v0.4.4)
 
 - Weiterleitung Empfänger → Port B/C und zurück, Ketten über mehrere Stufen (RC_Common-Router). Nach unten geht alles außer Anfragen an die eigene Adresse, nach oben alles, zwischen B und C nie.
 - Jeder Port wählbar: Aus / CRSF / S.Port / GPS / Raw (Lua und WebUI), gilt nach Neustart
@@ -30,8 +30,10 @@ Das ganze System auf dem Tisch: Am ELRS-Empfänger hängt ein [ESP32_ESP-NOW_CRS
 - Telemetrie: Empfängerspannung (als RxBt oder Zellen-Wert), Temperatur des ESP32, FLVSS über S.Port, GPS
 - Lua-Menü am Sender: Ports, Adresse, Telemetrie, Zähler, WLAN, Neustart, Funk
 - WebUI: Status, Ports, Telemetrie, Funk, WLAN, Backups im Modul, Export/Import, Firmware-Update (OTA)
+- LiPo-Sensoren (S.Port): Physical ID und Zellen-Quelle in Lua und WebUI einstellbar (ab v0.4.3)
+- Werkseinstellung über WebUI, Lua oder BOOT-Taste 10–15 s, mit Rückhol-Kopie (ab v0.4.4, siehe [Werkseinstellung](#werkseinstellung-ab-v044))
 
-Geplant für später: Geräteliste und Telemetrie-Übersicht über den ganzen Baum (RC_Common 1.3.0), Telemetrie-Bremse, Parameter-Browser in der WebUI.
+Geplant für später: Geräteliste und Telemetrie-Übersicht über den ganzen Baum (beim RP2350-Router schon vorhanden), Telemetrie-Bremse, Parameter-Browser in der WebUI.
 
 ## Status-LED
 
@@ -66,30 +68,24 @@ Vorher legt der Router eine **Rückhol-Kopie** an. „Letzten Reset rückgängig
 
 ## Firmware flashen
 
-Es gibt drei Wege. Ein neues Modul wird einmal per USB geflasht (Weg 1 oder Weg 2), danach geht jedes Update bequem per WLAN (Weg 3).
+Es gibt vier Wege. Ein neues Modul wird einmal per USB geflasht (am einfachsten mit Weg 1), danach geht jedes Update bequem per WLAN (Weg 3).
 
 | Weg | Braucht | Einstellungen im Modul |
 |---|---|---|
-| 1. Fertige Datei aus GitHub + Web-Flasher | nur Chrome oder Edge | werden **gelöscht** |
+| 1. PiperPilot Web-Flasher | nur Chrome oder Edge | bleiben erhalten (beim Installieren „nicht löschen“ wählen) |
 | 2. Arduino IDE | Arduino IDE 2.x | bleiben erhalten |
 | 3. Update per WLAN | Handy oder PC mit WLAN | bleiben erhalten |
+| 4. Datei aus GitHub Actions + esptool-js | Chrome oder Edge, GitHub-Konto | werden **gelöscht** |
 
-### Weg 1: Fertige Firmware aus GitHub (ohne Arduino IDE)
+### Weg 1: PiperPilot Web-Flasher (am einfachsten)
 
-GitHub baut die Firmware bei jeder Änderung automatisch (Workflow „Firmware bauen“).
+1. Modul mit einem USB-**Datenkabel** an den PC stecken (kein reines Ladekabel).
+2. In **Chrome** oder **Edge** den [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/) öffnen (Firefox geht nicht).
+3. Bei **CRSF-Router S3** das Board **ESP32-S3-Zero** wählen, **Installieren** klicken und den COM-Port des Moduls wählen.
+4. Fragt der Flasher, ob das Modul gelöscht werden soll („Erase device“), **nicht löschen** wählen: Einstellungen bleiben erhalten. Löschen setzt alles auf Werkseinstellung (bei einem neuen Modul egal).
+5. Warten, bis die Installation fertig gemeldet wird. Fertig.
 
-1. Auf GitHub angemeldet sein (sonst gibt es keinen Download-Knopf).
-2. In diesem Repo oben auf **Actions** klicken, links den Workflow **Firmware bauen** wählen.
-3. Den obersten Lauf mit grünem Haken öffnen (Branch `main`).
-4. Ganz unten unter **Artifacts** **crsf-router-s3-firmware** herunterladen und die ZIP-Datei entpacken. Darin liegen u. a. `RC_CRSF_Router.ino.merged.bin` (Komplett-Image für USB) und `RC_CRSF_Router.ino.bin` (nur für Weg 3).
-   Steht dort nichts (Artefakte werden nach 90 Tagen gelöscht): rechts oben **Run workflow** → **Run workflow** klicken, nach ca. 3 Minuten ist ein neuer Lauf fertig.
-5. ESP32-S3-Zero mit einem USB-C-**Datenkabel** an den PC stecken (kein reines Ladekabel). Ein Treiber ist unter Windows 10/11 nicht nötig.
-6. In **Chrome** oder **Edge** die Seite https://espressif.github.io/esptool-js/ öffnen (Espressif-Web-Flasher, Firefox geht nicht).
-7. **Connect** klicken und den COM-Port des Moduls wählen. Klappt das nicht: Baudrate oben auf `115200` stellen und das Modul mit der BOOT-Taste in den Flash-Modus bringen (siehe Weg 2, „Wenn das Hochladen nicht klappt“).
-8. Unter **Flash Address** `0x0` eintragen, mit **Datei auswählen** die `.merged.bin` wählen, dann **Program** klicken.
-9. Wenn unten „Leaving…“ steht, das USB-Kabel kurz abziehen und wieder einstecken. Fertig.
-
-> **Achtung:** Das Komplett-Image überschreibt den ganzen Flash (4 MB). Alle Einstellungen und Backups im Modul sind danach weg. Vorher in der Weboberfläche die Einstellungen als Datei sichern (Karte **Einstellungen sichern** → „Export als Datei“) und hinterher dort wieder importieren. Wer die Einstellungen behalten will, nimmt Weg 2 oder 3.
+Der Web-Flasher bietet immer das [neueste freigegebene Release](https://github.com/mnorden81/RC-CRSF-Router-ESP32-S3/releases/latest) an. Der Knopf **Vorschau** daneben zeigt Weboberfläche und Lua-Menü dieser Version im Browser. Findet der Flasher das Modul nicht: Modul mit der BOOT-Taste in den Flash-Modus bringen (siehe Weg 2, „Wenn das Hochladen nicht klappt“).
 
 ### Weg 2: Arduino IDE
 
@@ -125,12 +121,29 @@ GitHub baut die Firmware bei jeder Änderung automatisch (Workflow „Firmware b
 
 ### Weg 3: Update per WLAN (OTA)
 
-1. Die Datei `RC_CRSF_Router.ino.bin` besorgen: aus GitHub (Weg 1, Schritte 1–4) oder in der Arduino IDE mit **Sketch → Kompilierte Binärdatei exportieren** (liegt dann im Sketch-Ordner unter `build/`). Nicht die `.merged.bin` nehmen.
+1. Die Datei `RC_CRSF_Router.ino.bin` besorgen: aus dem [neuesten Release](https://github.com/mnorden81/RC-CRSF-Router-ESP32-S3/releases/latest) (Datei `esp32s3-app.bin`), aus Weg 4 (Schritte 1–4) oder in der Arduino IDE mit **Sketch → Kompilierte Binärdatei exportieren** (liegt dann im Sketch-Ordner unter `build/`). Nicht die `.merged.bin` nehmen.
 2. WLAN des Routers einschalten: BOOT-Taste im Betrieb 2–5 s halten und loslassen (oder Lua „WLAN jetzt“, siehe [WLAN](#wlan)). Name **CRSF-Router**, Passwort `123456789`.
 3. Mit Handy oder PC in dieses WLAN gehen und im Browser http://192.168.1.1 öffnen.
 4. Karte **Firmware-Update**: die `.bin`-Datei auswählen und hochladen. Das Modul startet danach neu, die Einstellungen bleiben erhalten.
 
 Schlägt das Update fehl, läuft die alte Firmware einfach weiter. Das Modul beim Update am besten über den Empfänger/BEC versorgen, nicht nur über einen schwachen USB-Anschluss.
+
+### Weg 4: Datei aus GitHub Actions (nur falls der Web-Flasher nicht geht)
+
+GitHub baut die Firmware bei jeder Änderung automatisch (Workflow „Firmware bauen“).
+
+1. Auf GitHub angemeldet sein (sonst gibt es keinen Download-Knopf).
+2. In diesem Repo oben auf **Actions** klicken, links den Workflow **Firmware bauen** wählen.
+3. Den obersten Lauf mit grünem Haken öffnen (Branch `main`).
+4. Ganz unten unter **Artifacts** **crsf-router-s3-firmware** herunterladen und die ZIP-Datei entpacken. Darin liegen u. a. `RC_CRSF_Router.ino.merged.bin` (Komplett-Image für USB) und `RC_CRSF_Router.ino.bin` (nur für Weg 3).
+   Steht dort nichts (Artefakte werden nach 90 Tagen gelöscht): rechts oben **Run workflow** → **Run workflow** klicken, nach ca. 3 Minuten ist ein neuer Lauf fertig.
+5. ESP32-S3-Zero mit einem USB-C-**Datenkabel** an den PC stecken (kein reines Ladekabel). Ein Treiber ist unter Windows 10/11 nicht nötig.
+6. In **Chrome** oder **Edge** die Seite https://espressif.github.io/esptool-js/ öffnen (Espressif-Web-Flasher, Firefox geht nicht).
+7. **Connect** klicken und den COM-Port des Moduls wählen. Klappt das nicht: Baudrate oben auf `115200` stellen und das Modul mit der BOOT-Taste in den Flash-Modus bringen (siehe Weg 2, „Wenn das Hochladen nicht klappt“).
+8. Unter **Flash Address** `0x0` eintragen, mit **Datei auswählen** die `.merged.bin` wählen, dann **Program** klicken.
+9. Wenn unten „Leaving…“ steht, das USB-Kabel kurz abziehen und wieder einstecken. Fertig.
+
+> **Achtung:** Das Komplett-Image überschreibt den ganzen Flash (4 MB). Alle Einstellungen und Backups im Modul sind danach weg. Vorher in der Weboberfläche die Einstellungen als Datei sichern (Karte **Einstellungen sichern** → „Export als Datei“) und hinterher dort wieder importieren. Wer die Einstellungen behalten will, nimmt Weg 1, 2 oder 3.
 
 ## Pins (S3-Zero)
 
@@ -159,12 +172,15 @@ Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw) und Baudrate von Port B u
 
 ## Verwandte Projekte
 
-- **ESP32_ESP-NOW_CRSF-Link** (eigenes Repo, bis v0.1.9 „Funk-Brücke“ unter `pruefstand/` hier): CRSF per ESP-NOW statt Kabel, passt zum Funk-Eingang ab v0.4.0.
+- **[ESP32_ESP-NOW_CRSF-Link](https://github.com/mnorden81/ESP32_ESP-NOW_CRSF-Link)** (eigenes Repo, bis v0.1.9 „Funk-Brücke“ unter `pruefstand/` hier): CRSF per ESP-NOW statt Kabel, passt zum Funk-Eingang ab v0.4.0.
 
 - [RC-Multiswitch-ESP32-S3](https://github.com/mnorden81/RC-Multiswitch-ESP32-S3) / [-C3](https://github.com/mnorden81/RC-Multiswitch-ESP32-C3)
 - [ESP32-Sound-Mini-S3](https://github.com/mnorden81/ESP32-Sound-Mini-S3)
 - [ESP32-Multiswitch-Basis_Ziege-One](https://github.com/mnorden81/ESP32-Multiswitch-Basis_Ziege-One)
 - [rcmultiswitchG030_eigen](https://github.com/mnorden81/rcmultiswitchG030_eigen)
+- [RC-CRSF-Router-RP2350](https://github.com/mnorden81/RC-CRSF-Router-RP2350) („CRSF-Router 8“, bis zu 7 Ports, ohne WLAN)
+- [RC-Multiswitch-Sound-ESP32-S3](https://github.com/mnorden81/RC-Multiswitch-Sound-ESP32-S3), [RC-Sound-SD-ESP32-S3](https://github.com/mnorden81/RC-Sound-SD-ESP32-S3), [ESP32-Sound-Basis_Ziege-One](https://github.com/mnorden81/ESP32-Sound-Basis_Ziege-One)
+- [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/): fertige Firmware für alle Module
 
 ## Prüfstand (WebUI und Lua im Browser)
 
