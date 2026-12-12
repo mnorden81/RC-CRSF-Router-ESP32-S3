@@ -32,6 +32,7 @@ void cfgDefaults() {
     cfg.ledRgb         = true;     // S3-Zero: Rot und Gruen sind gegenueber WS2812 vertauscht
     cfg.input          = IN_CABLE;
     cfg.funk           = FunkConfig();
+    cfg.leak           = LEAK_DEFAULT;   // v0.4.5
 }
 
 void cfgSanitize() {
@@ -61,6 +62,7 @@ void cfgLoad() {
     cfg.ledRgb         = p.getInt("ledrgb", cfg.ledRgb ? 1 : 0) != 0;
     cfg.input          = (uint8_t)p.getInt("input", cfg.input);
     funkConfigLoad(p, cfg.funk);
+    leakNvsLoad(p, cfg.leak);   // v0.4.5: Leckagesensor
     p.end();
     cfgSanitize();
 }
@@ -79,6 +81,7 @@ void cfgSave() {
     p.putInt("ledrgb", cfg.ledRgb ? 1 : 0);
     p.putInt("input", cfg.input);
     funkConfigSave(p, cfg.funk);
+    leakNvsSave(p, cfg.leak);   // v0.4.5: Leckagesensor
     p.end();
     cfgDirty = false;
 }

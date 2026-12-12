@@ -78,7 +78,7 @@
 #define FW_MAJOR 0
 #define FW_MINOR 4
 #define FW_PATCH 4
-static const char*   FW_VERSION       = "0.4.4";
+static const char*   FW_VERSION       = "0.4.5";
 static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 44
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
@@ -126,7 +126,9 @@ void routerRequestRestart() { cfgSave(); restartAtMs = millis() + 500; if (!rest
 //                   33 Kanaele alle (Zentrale)  34 Rueckkanal (Teilnehmer)  35 Info Verbindung
 // 36 LiPo Sensor 1  37 LiPo Sensor 2  38 LiPo Quelle (v0.4.3, Ordner Ports, nur bei S.Port)
 static constexpr uint8_t FACTORY_FI = 39;   // v0.4.4: Ordner "Werkseinstellung" (39-42)
-static constexpr uint8_t LUA_COUNT = 42;
+// 43-48 Leckagesensor (v0.4.5, Ordner Ports, nur bei Rolle Leck)
+static constexpr uint8_t LEAK_FI = 43;
+static constexpr uint8_t LUA_COUNT = 48;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, sizeof(luaItems) / sizeof(luaItems[0]));
 
@@ -154,6 +156,9 @@ static uint8_t luaGetSportId(uint8_t a)            { uint8_t x = sportPollToInde
 static void    luaSetSportId(uint8_t a, uint8_t v) { cfg.sportPollId[a] = sportPollFromIndex(v); cfgMarkDirty(); }
 static uint8_t luaGetSportSrc(uint8_t)             { return cfg.sportSrc; }
 static void    luaSetSportSrc(uint8_t, uint8_t v)  { cfg.sportSrc = sportSourceClamp(v); cfgMarkDirty(); }
+// v0.4.5: Leckagesensor (RC_Common leak_sensor), sichtbar bei Rolle Leck an Port B oder C
+static bool leakRoleSelected() { return luaGetRole(0) == UROLE_LECK || luaGetRole(1) == UROLE_LECK; }
+static const LeakLuaHooks LEAK_HOOKS = {&cfg.leak, cfgMarkDirty, leakRoleSelected};
 static void luaViewSport(uint8_t, LuaView& v, char*) {
     if (luaGetRole(0) != UROLE_SPORT && luaGetRole(1) != UROLE_SPORT) v.hidden = true;
 }
@@ -281,7 +286,10 @@ static void buildLuaMenu() {
     m.select(38, 2, "LiPo Quelle", sportSourceOptions(), luaGetSportSrc, luaSetSportSrc)->view = luaViewSport;
     // v0.4.4: Werkseinstellung (RC_Common factory_reset, gleich in allen Modulen)
     factoryLuaAdd(m, FACTORY_FI);
-    static_assert(FACTORY_FI + 3 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
+    static_assert(FACTORY_FI + 3 + 1 == LEAK_FI, "Lua-Feldnummern nicht lueckenlos");
+    // v0.4.5: Leckagesensor (RC_Common leak_sensor, gleich in allen Modulen)
+    leakLuaAdd(m, LEAK_FI, 2, &LEAK_HOOKS);
+    static_assert(LEAK_FI + LEAK_LUA_FIELDS - 1 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
 }
 
 // ======== Status-LED ==================================================
@@ -411,6 +419,7 @@ String routerStatusJson() {
         }
     }
     j += "]";
+    if (leakIsActive()) j += "," + leakStatusJson();   // v0.4.5: Leckagesensor
     if (gpsIsActive()) j += ",\"gps\":{\"sats\":" + String(gpsGetSatellites()) + ",\"kmh\":" + String(gpsGetSpeedKmh(), 1) + "}";
     j += "}";
     return j;
@@ -442,6 +451,7 @@ void setup() {
 
     sportLipoUsePollIds(cfg.sportPollId);
     sportLipoUseSourceIndex(&cfg.sportSrc);   // v0.4.3
+    leakUseConfig(&cfg.leak);                 // v0.4.5: Leckagesensor
     uartPorts[0].role = cfg.common.role[0]; uartPorts[0].baud = cfg.common.baud[0];
     uartPorts[1].role = cfg.common.role[1]; uartPorts[1].baud = cfg.common.baud[1];
     uartPortsBegin(uartPorts, 2, crsf, true);

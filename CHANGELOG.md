@@ -2,6 +2,12 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.4.5 (RC_Common 1.8.0)
+- **Neu: Port-Rolle „Leck“ (Leckagesensor)** an Port B (RX 5 / TX 6) oder Port C (RX 7 / TX 8), gleich in allen Modulen (RC_Common `leak_sensor`). Fühler (z. B. Seeed Grove Water Sensor) mit dem Signal an RX und GND an GND, wahlweise Fühler-VCC an TX („TX als VCC“, empfindlicher) oder frei („Ohne VCC“, interner Pull-up). „Alarm nach“ 1–30 s, Schwelle 1,0–3,0 V oder Digital (RX 5 und RX 7 sind ADC-Pins), Telemetrie-ID (Werkseinstellung 5, der Router selbst nutzt 0 für seine Temperatur) und ein 10-s-Test-Alarm. Telemetrie als CRSF-Temperatur: 100 = Alarm, 0 = trocken.
+- Lua: Ordner „Ports“, Felder 43–48, nur sichtbar, wenn ein Port die Rolle Leck hat. WebUI Reiter „Ports“: Zeilen mit Live-Status, wirken sofort; Status auch im Reiter „Telemetrie“. NVS `lkmode`, `lksec`, `lktid`, `lkthr`, auch im Export/Import. Rollenwechsel wirkt nach Neustart.
+- **OTA-Update wie beim Multiswitch-Sound:** Während des Hochladens sperrt ein Fenster die Seite, danach „Update erfolgreich“ und Neuladen nach 15 s. Merged-.bin oder zu große Dateien werden vorher abgelehnt.
+- Noch nicht auf Hardware getestet.
+
 ## v0.4.4 (RC_Common 1.7.0)
 - **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich in allen Modulen, RC_Common `factory_reset`). Bisher gab es beim Router keinen Reset. Löscht den NVS-Bereich `router` komplett und startet neu; Flash-Backups bleiben. Vorher legt der Router eine Rückhol-Kopie an, „Letzten Reset rückgängig“ / Lua „Reset rueckgaengig“ spielt sie zurück.
 - Auslöser: WebUI Reiter „WLAN & System“, Karte „Werkseinstellung“; Lua-Ordner „Werkseinstellung“ (Felder 39–42, „Sicher?“ und innerhalb von 10 s „JA, jetzt“); BOOT-Taste im Betrieb 10–15 s halten und loslassen (LED blinkt rot, ab 10 s Dauer-Rot, über 15 s = Abbruch).

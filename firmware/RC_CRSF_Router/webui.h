@@ -28,6 +28,7 @@ button.s{font:inherit;border:1px solid var(--line);background:var(--p);color:var
 .bad{color:var(--bad)}.warn{color:var(--warn)}.ok{color:var(--ok)}.mut{color:var(--mut);font-size:12px}
 .mono{font-family:ui-monospace,monospace}
 [hidden]{display:none!important}
+.lkrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0}
 .amp{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--mut);vertical-align:middle;margin-right:6px}
 .amp.g{background:var(--ok)}.amp.y{background:var(--warn)}.amp.r{background:var(--bad)}
 table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}
@@ -52,7 +53,8 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
   <label>LiPo Quelle <select id="spsrc"></select></label>
   <p class="mut">FrSky FLVSS ab Werk: ID 2 (A1). Ein zweiter Sensor am selben Kabel braucht eine andere ID (z.&nbsp;B. ID 3). LiPo Quelle = Nummer der Zellspannungen im Sender (Sensor 1 und 2). Haben mehrere Module LiPo-Sensoren, jedem eine eigene Quelle geben. Quelle 8 nutzt der Router selbst für „Empfängerspannung als Zellen-Wert“. Gilt sofort.</p>
   </div>
-  <p class="mut">CRSF = weitere Module (Kette), S.Port = FLVSS/MLVSS über Diode, GPS = NMEA-Modul. Rollen und Baudraten gelten nach einem Neustart.</p>
+  <div id="lkrow" hidden></div>
+  <p class="mut">CRSF = weitere Module (Kette), S.Port = FLVSS/MLVSS über Diode, GPS = NMEA-Modul, Leck = Wasserfühler (Leckagesensor). Rollen und Baudraten gelten nach einem Neustart.</p>
   <div class="row"><button class="b" id="savePorts">Speichern</button><button class="s" id="rst1">Neustart</button><span id="pmsg" class="mut"></span></div>
  </div>
  <div class="card"><h2>Aktiv seit dem Start</h2><div class="kv" id="pact"></div></div>
@@ -157,11 +159,14 @@ setInterval(funkPoll,1000);
 function loadCfg(){fetch('/api/config').then(function(r){return r.json();}).then(function(c){C=c;
   rcFillSelect($('pbr'),RC_ROLES,c.portb_role);rcFillBaud($('pbb'),c.portb_baud);
   rcFillSelect($('pcr'),RC_ROLES,c.portc_role);rcFillBaud($('pcb'),c.portc_baud);
-  rcFillSportId($('sp0'),c.sportId0);rcFillSportId($('sp1'),c.sportId1);rcFillSelect($('spsrc'),RC_SPORT_SRC,c.sportSrc);spRow();
+  rcFillSportId($('sp0'),c.sportId0);rcFillSportId($('sp1'),c.sportId1);rcFillSelect($('spsrc'),RC_SPORT_SRC,c.sportSrc);rcLeakFill($('lkrow'),c);spRow();
   $('madr').value=c.moduleAddr;$('vmode').value=c.voltMode;$('vcorr').value=c.voltCorr;$('tsend').value=c.tempSend?1:0;
   $('ssid').value=c.ssid;$('ip').value=c.ip;$('dnam').value=c.devName;$('wauto').value=c.wifiAuto?1:0;$('wtmo').value=c.wifiTimeout;$('walw').value=c.wifiAlways?1:0;
   $('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;funkRows();});}
-function spRow(){$('sprow').hidden=!(+$('pbr').value===2||+$('pcr').value===2);}
+function spRow(){$('sprow').hidden=!(+$('pbr').value===2||+$('pcr').value===2);$('lkrow').hidden=!(+$('pbr').value===5||+$('pcr').value===5);}
+// v0.4.5: Leckagesensor (RC_Common rcLeak*), wirkt sofort
+rcLeakRows($('lkrow'),{row:'lkrow',btn:'s',post:function(d){post('/api/config',d).then(function(r){msg('pmsg',r,d.leak_test?'Test-Alarm 10 s.':'Leckagesensor gespeichert.');});}});
+rcLeakPoll($('lkrow'),'/api/status',function(s){return s.leak;});
 ['pbr','pcr'].forEach(function(id){$(id).onchange=function(){var b=rcRoleDefaultBaud(+this.value);if(b)$(id==='pbr'?'pbb':'pcb').value=String(b);spRow();};});
 $('savePorts').onclick=function(){post('/api/config',{portb_role:+$('pbr').value,portb_baud:+$('pbb').value,portc_role:+$('pcr').value,portc_baud:+$('pcb').value,moduleAddr:+$('madr').value,
   sportId0:+$('sp0').value,sportId1:+$('sp1').value,sportSrc:+$('spsrc').value})
@@ -189,6 +194,7 @@ function poll(){fetch('/api/status').then(function(r){return r.json();}).then(fu
   kv('fw',[['Frames runter',s.fwdDown],['Frames hoch',s.fwdUp],['Verworfen',s.dropped],['CRC-Fehler von unten',s.crcDown]]);
   kv('pact',s.ports.map(function(p){return [p.name,rcRoleName(p.role)+(p.role?' · '+rcBaudName(p.baud):'')+(p.duplicate?' <span class="warn">(Rolle schon auf Port B)</span>':'')];}));
   var sr=[];s.cells.forEach(function(c,i){sr.push(['LiPo '+(i+1),c.online?c.cells+' Zellen, '+c.total.toFixed(2)+' V':'nicht gefunden']);});
+  if(s.leak)sr.push(['Leckagesensor',s.leak.state+(s.leak.mv>=0?' · '+s.leak.mv+' mV':'')]);
   if(s.gps)sr.push(['GPS',s.gps.sats+' Satelliten, '+s.gps.kmh.toFixed(1)+' km/h']);
   if(!sr.length)sr.push(['–','kein S.Port oder GPS aktiv']);kv('sens',sr);
 }).catch(function(){$('hdr').textContent='nicht erreichbar';});}

@@ -15,6 +15,7 @@
         "files": [
           "src/RC_Common/*.h",
           "src/RC_Common/factory_reset.cpp",
+          "src/RC_Common/leak_sensor.cpp",
           "*.h",
           "*.cpp",
           "*.ino"
