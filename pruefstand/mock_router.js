@@ -8,7 +8,10 @@ PST.register('mock_router', function (variant, ctx) {
   var boot = { input: C.input, b: C.portb_role, c: C.portc_role, addr: C.moduleAddr };
   var apActive = true, ledGrb = 0, restart = 0;
   var IN = ['Kabel', 'Kabel + Funk (Zentrale)', 'Funk (Teilnehmer)'];
-  var ROLES = ['Aus', 'CRSF', 'S.Port', 'GPS', 'Raw'];
+  var ROLES = ['Aus', 'CRSF', 'S.Port', 'GPS', 'Raw', 'Leck'];
+  // v0.4.5: Rolle Leck (5) an Port B/C (RX 5 / RX 7, beide ADC), aktiv erst nach Neustart
+  var leak = PST.leak({ cfg: C, selected: function () { return C.portb_role === 5 || C.portc_role === 5; },
+    active: function () { return boot.b === 5 || boot.c === 5; }, adc: function () { return true; } });
   var common = PST.common({
     name: function () { return C.devName; }, addr: function () { return C.moduleAddr; },
     funkRole: function () { return boot.input === 1 ? 'Zentrale' : (boot.input === 2 ? 'Teilnehmer' : null); },
@@ -32,6 +35,7 @@ PST.register('mock_router', function (variant, ctx) {
     s.ledText = boot.input ? 'Funk' : 'CRSF ok';
     s.ports = [{ name: 'B', role: boot.b, baud: C.portb_baud, duplicate: false }, { name: 'C', role: boot.c, baud: C.portc_baud, duplicate: false }];
     s.cells = (boot.b === 2 || boot.c === 2) ? [{ online: true, cells: 3, total: 11.82 }, { online: false, cells: 0, total: 0 }] : [];
+    var lk = leak.status(); if (lk) s.leak = lk; else delete s.leak;   // v0.4.5
     if (boot.b === 3 || boot.c === 3) s.gps = { sats: 9, kmh: 12.4 }; else delete s.gps;
     return s;
   }
@@ -42,6 +46,7 @@ PST.register('mock_router', function (variant, ctx) {
     if (path === '/api/config' && m === 'POST') {
       var d = PST.parseBody(b);
       if (d.pass != null && String(d.pass).length < 8) delete d.pass;   // wie handleConfigPost()
+      if (d.leak_test != null) { leak.test(+d.leak_test); delete d.leak_test; }   // v0.4.5
       M.apply(JSON.stringify(d));
       return PST.json({ ok: true });
     }
@@ -56,7 +61,7 @@ PST.register('mock_router', function (variant, ctx) {
   var funkCfg = { get id() { return C.funk_id; }, set id(v) { C.funk_id = v; }, get ch() { return C.funk_ch; }, set ch(v) { C.funk_ch = v; },
     get pwr() { return C.funk_pwr; }, set pwr(v) { C.funk_pwr = v; }, get rate() { return C.funk_rate; }, set rate(v) { C.funk_rate = v; },
     get back() { return C.funk_back; }, set back(v) { C.funk_back = !!v; } };
-  var lua = PST.mergeLua({ get: {}, set: {}, views: {} }, factory.lua, {
+  var lua = PST.mergeLua({ get: {}, set: {}, views: {} }, factory.lua, leak.lua, {
     get: {
       luaGetRole: function (a) { return role(a); }, luaGetBaud: function (a) { return Math.max(0, BAUDS.indexOf(a ? C.portc_baud : C.portb_baud)); },
       luaGetAddr: function () { return C.moduleAddr; }, luaGetVMode: function () { return C.voltMode; },

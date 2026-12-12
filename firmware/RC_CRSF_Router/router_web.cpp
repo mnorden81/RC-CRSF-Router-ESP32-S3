@@ -40,6 +40,7 @@ static String configJson() {
     j += ",\"sportId0\":" + String(cfg.sportPollId[0]);
     j += ",\"sportId1\":" + String(cfg.sportPollId[1]);
     j += ",\"sportSrc\":" + String(cfg.sportSrc);
+    j += "," + leakConfigJson(cfg.leak);   // v0.4.5: Leckagesensor
     j += ",\"input\":" + String(cfg.input);
     j += ",\"funk_id\":" + String(cfg.funk.id) + ",\"funk_ch\":" + String(cfg.funk.ch);
     j += ",\"funk_pwr\":" + String(cfg.funk.pwr) + ",\"funk_rate\":" + String(cfg.funk.rateMs);
@@ -84,6 +85,7 @@ static void handleConfigPost() {
     if (webJsonInt(b, "funk_pwr", i))    cfg.funk.pwr = (uint8_t)constrain(i, 2, 20);
     if (webJsonInt(b, "funk_rate", i))   cfg.funk.rateMs = (uint8_t)constrain(i, 0, 50);
     if (webJsonBool(b, "funk_back", f))  cfg.funk.back = f;
+    leakConfigApply(b, cfg.leak);        // v0.4.5: Leckagesensor, leak_test = 10 s Test-Alarm
     cfgSave();
     sendJson("{\"ok\":true}");
 }
