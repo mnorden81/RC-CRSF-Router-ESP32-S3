@@ -4,13 +4,13 @@ Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version
 
 ## v0.4.6 (RC_Common 1.8.1)
 - **Fix Lua-Menü (RC_Common 1.8.1):** Die Auswahlfelder „LiPo Sensor 1/2“ (28 Physical IDs) ergeben eine 320 Byte lange Antwort, der Puffer in CRSF_ESP32 hatte nur 256 Byte. Bei jedem Laden des Lua-Menüs schrieb die Firmware über das Pufferende und zerstörte Speicher, auch wenn die Felder ausgeblendet waren (seit RC_Common 1.6.0). Folgen z. B. beim CRSF-Router: „WLAN jetzt“ zeigte „ID 2 (A1)“ statt Ein/Aus, WLAN ging nicht an. Puffer jetzt 512 Byte mit Längenprüfung, INFO-Felder auf 64 Byte begrenzt, Host-Test mit den echten LiPo-Optionen.
-- Noch nicht auf Hardware getestet.
+- Auf Hardware getestet (13.12.2026).
 
 ## v0.4.5 (RC_Common 1.8.0)
 - **Neu: Port-Rolle „Leck“ (Leckagesensor)** an Port B (RX 5 / TX 6) oder Port C (RX 7 / TX 8), gleich in allen Modulen (RC_Common `leak_sensor`). Fühler (z. B. Seeed Grove Water Sensor) mit dem Signal an RX und GND an GND, wahlweise Fühler-VCC an TX („TX als VCC“, empfindlicher) oder frei („Ohne VCC“, interner Pull-up). „Alarm nach“ 1–30 s, Schwelle 1,0–3,0 V oder Digital (RX 5 und RX 7 sind ADC-Pins), Telemetrie-ID (Werkseinstellung 5, der Router selbst nutzt 0 für seine Temperatur) und ein 10-s-Test-Alarm. Telemetrie als CRSF-Temperatur: 100 = Alarm, 0 = trocken.
 - Lua: Ordner „Ports“, Felder 43–48, nur sichtbar, wenn ein Port die Rolle Leck hat. WebUI Reiter „Ports“: Zeilen mit Live-Status, wirken sofort; Status auch im Reiter „Telemetrie“. NVS `lkmode`, `lksec`, `lktid`, `lkthr`, auch im Export/Import. Rollenwechsel wirkt nach Neustart.
 - **OTA-Update wie beim Multiswitch-Sound:** Während des Hochladens sperrt ein Fenster die Seite, danach „Update erfolgreich“ und Neuladen nach 15 s. Merged-.bin oder zu große Dateien werden vorher abgelehnt.
-- Noch nicht auf Hardware getestet.
+- Auf Hardware getestet (13.12.2026).
 
 ## v0.4.4 (RC_Common 1.7.0)
 - **Neu: Werkseinstellung mit Rückhol-Kopie** (gleich in allen Modulen, RC_Common `factory_reset`). Bisher gab es beim Router keinen Reset. Löscht den NVS-Bereich `router` komplett und startet neu; Flash-Backups bleiben. Vorher legt der Router eine Rückhol-Kopie an, „Letzten Reset rückgängig“ / Lua „Reset rueckgaengig“ spielt sie zurück.
