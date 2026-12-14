@@ -14,6 +14,12 @@ CRSF-Verteiler für ELRS-Empfänger auf einem **ESP32-S3-Zero**. Der Router hän
 
 Rund zwei Minuten Überblick über das ganze CRSF-Ökosystem: CRSF-Router, Multiswitch, Soundmodule, der ESP-NOW-CRSF-Link mit Funk in den Modulen und die Prüfstände für WebUI und Lua-Menü. Bild anklicken, dann startet das Video auf GitHub. Das Video liegt hier im Repo unter [`docs/video/`](docs/video/).
 
+## Firmware-Videos
+
+[![Firmware-Video Teil 4: CRSF-Router (zum Abspielen anklicken)](docs/video/firmware/vorschau-teil4.jpg)](docs/video/firmware/PiperPilot_Firmware_Teil4_CRSF-Router.mp4)
+
+Teil 4 der Reihe „PiperPilot Firmware im Überblick“: Weboberfläche und Lua-Menü dieses Routers und des CRSF-Router8, mit Sprecher (ca. 2 Minuten). Alle sechs Teile (Multiswitch, Soundmodule, Multiswitch-Sound, Router, CRSF-Link, Leckagesensor und Werkzeuge) liegen in [`docs/video/firmware/`](docs/video/firmware/).
+
 ## Testaufbau
 
 [![Testaufbau: ELRS-Empfänger mit CRSF-Link, dazu vier Module drahtlos per ESP-NOW, alle im ELRS-Lua des Senders sichtbar](https://github.com/mnorden81/ESP32_ESP-NOW_CRSF-Link/raw/main/docs/testaufbau-funk.jpg)](https://github.com/mnorden81/ESP32_ESP-NOW_CRSF-Link#testaufbau)
