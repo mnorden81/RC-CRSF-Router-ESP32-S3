@@ -193,7 +193,9 @@ function poll(){fetch('/api/status').then(function(r){return r.json();}).then(fu
     ['Empfängerspannung',s.volt.toFixed(2)+' V'],['Temperatur',s.temp.toFixed(1)+' °C'],['Laufzeit',Math.floor(s.uptime/60)+' min']]);
   kv('fw',[['Frames runter',s.fwdDown],['Frames hoch',s.fwdUp],['Verworfen',s.dropped],['CRC-Fehler von unten',s.crcDown]]);
   kv('pact',s.ports.map(function(p){return [p.name,rcRoleName(p.role)+(p.role?' · '+rcBaudName(p.baud):'')+(p.duplicate?' <span class="warn">(Rolle schon auf Port B)</span>':'')];}));
-  var sr=[];s.cells.forEach(function(c,i){sr.push(['LiPo '+(i+1),c.online?c.cells+' Zellen, '+c.total.toFixed(2)+' V':'nicht gefunden']);});
+  var sr=[];s.cells.forEach(function(c,i){sr.push(['LiPo '+(i+1)+(c.id?' (ID '+c.id+')':''),c.online?c.cells+' Zellen, '+c.total.toFixed(2)+' V':'nicht gefunden']);});
+  rcSportBusRows(s.sportBus).forEach(function(r){sr.push(['S.Port '+r[0],r[1]]);});   // v0.4.7: S.Port komplett
+  rcSportScanRows(s.sportScan).forEach(function(r){sr.push(['S.Port-Bus '+r[0],r[1]]);});
   if(s.leak)sr.push(['Leckagesensor',s.leak.state+(s.leak.mv>=0?' · '+s.leak.mv+' mV':'')]);
   if(s.gps)sr.push(['GPS',s.gps.sats+' Satelliten, '+s.gps.kmh.toFixed(1)+' km/h']);
   if(!sr.length)sr.push(['–','kein S.Port oder GPS aktiv']);kv('sens',sr);

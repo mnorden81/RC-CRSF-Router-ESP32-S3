@@ -34,7 +34,13 @@ PST.register('mock_router', function (variant, ctx) {
     s.fwdDown = Math.round(t * 150); s.fwdUp = Math.round(t * 12); s.dropped = 0; s.crcDown = 0;
     s.ledText = boot.input ? 'Funk' : 'CRSF ok';
     s.ports = [{ name: 'B', role: boot.b, baud: C.portb_baud, duplicate: false }, { name: 'C', role: boot.c, baud: C.portc_baud, duplicate: false }];
-    s.cells = (boot.b === 2 || boot.c === 2) ? [{ online: true, cells: 3, total: 11.82 }, { online: false, cells: 0, total: 0 }] : [];
+    s.cells = (boot.b === 2 || boot.c === 2) ? [{ id: 2, online: true, cells: 3, total: 11.82 }, { id: 3, online: true, cells: 3, total: 11.79 }] : [];
+    if (s.cells.length) {   // v0.4.7: S.Port komplett (Beispiel: 2 FLVSS + GPS-Koordinator an einer Leitung)
+      s.sportBus = { gps: { lat: 51.2277, lon: 6.7735, alt: 38, kmh: 4.2, crs: 87.5 }, sats: 9 };
+      s.sportScan = { polls: 900, ids: [{ id: 2, poll: 'A1', age: 40, frames: 310, d: [['0300', 310, '0C4D3122']] },
+        { id: 3, poll: '22', age: 70, frames: 305, d: [['0300', 305, '0C4A3122']] },
+        { id: 4, poll: '83', age: 90, frames: 120, d: [['0800', 60, '1E9F4B40'], ['0410', 15, '0000005B']] }] };
+    }
     var lk = leak.status(); if (lk) s.leak = lk; else delete s.leak;   // v0.4.5
     if (boot.b === 3 || boot.c === 3) s.gps = { sats: 9, kmh: 12.4 }; else delete s.gps;
     return s;
