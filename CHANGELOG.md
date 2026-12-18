@@ -67,4 +67,4 @@ Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version
 - Erste Firmware auf RC_Common 1.2.0: Router, Port-Rollen, Lua, WebUI, farbige Status-LED, Spannung und Temperatur als Telemetrie.
 
 ## v0.2.0
-- Gerüst mit eigenem CRSF-Code (PlatformIO), ungetestet. Liegt als Ausgangsstand in `firmware/v0.2.0-geruest/`.
+- Gerüst mit eigenem CRSF-Code (PlatformIO), ungetestet. Lag bis 18.12.2026 in `firmware/v0.2.0-geruest/`, seitdem nur noch in der Git-Historie.
