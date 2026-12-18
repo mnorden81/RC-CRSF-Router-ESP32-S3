@@ -77,9 +77,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 4
-#define FW_PATCH 6
-static const char*   FW_VERSION       = "0.4.6";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 46
+#define FW_PATCH 7
+static const char*   FW_VERSION       = "0.4.7";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 47
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -412,13 +412,17 @@ String routerStatusJson() {
     }
     j += "],\"cells\":[";
     if (sportLipoIsActive()) {
+        // v0.4.7: Pack 1/2 immer, Pack 3-6 nur wenn ein weiterer FLVSS erkannt wurde
         for (uint8_t i = 0; i < SPORT_NUM_SENSORS; i++) {
+            if (i >= 2 && !sportPackPoll(i)) continue;
             if (i) j += ',';
-            j += "{\"online\":" + String(lipoSensor[i].online ? "true" : "false") + ",\"cells\":" + String(lipoSensor[i].cellCount) +
+            j += "{\"id\":" + String(sportPollToIndex(sportPackPoll(i)) + 1) + ",\"online\":" + String(lipoSensor[i].online ? "true" : "false") + ",\"cells\":" + String(lipoSensor[i].cellCount) +
                  ",\"total\":" + String(lipoSensor[i].totalVoltage, 2) + "}";
         }
     }
     j += "]";
+    // v0.4.7: S.Port komplett (RC_Common 1.9.x): erkannte Werte und Bus-Scan
+    if (sportLipoIsActive()) j += ",\"sportBus\":" + sportBusJson() + ",\"sportScan\":" + sportScanJson();
     if (leakIsActive()) j += "," + leakStatusJson();   // v0.4.5: Leckagesensor
     if (gpsIsActive()) j += ",\"gps\":{\"sats\":" + String(gpsGetSatellites()) + ",\"kmh\":" + String(gpsGetSpeedKmh(), 1) + "}";
     j += "}";
