@@ -2,7 +2,7 @@
 
 CRSF-Verteiler für ELRS-Empfänger auf einem **ESP32-S3-Zero**. Der Router hängt an einem freien CRSF-Port des Empfängers und verteilt CRSF auf zwei weitere Ports (Port B und Port C). So lassen sich mehrere Module an einem Empfänger betreiben und verketten: RC-Multiswitch C3/S3, Multiswitch Basis (Ziege-One), Soundmodule, G030-Multiswitch und weitere Router.
 
-> **Stand:** Firmware v0.4.4 (Werkseinstellung) als fertiger Arduino-Sketch auf Basis von **RC_Common 1.7.0** (`firmware/RC_CRSF_Router/`). Gebaut über GitHub Actions; Port A und Telemetrie am 04.11.2026 auf Hardware getestet. Funk-Eingang (ab v0.4.0), LiPo-Einstellungen (v0.4.3) und Werkseinstellung (v0.4.4) sind noch nicht auf Hardware getestet. Fertige Firmware: [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/), Modul „CRSF-Router S3“; jede neue Version oben in der CHANGELOG.md wird beim Merge automatisch als Release freigegeben. Das erste Gerüst v0.2.0 liegt zum Vergleich in `firmware/v0.2.0-geruest/`. Alle Versionen: [CHANGELOG.md](CHANGELOG.md).
+> **Stand:** Firmware v0.4.6 als fertiger Arduino-Sketch auf Basis von **RC_Common 1.8.1** (`firmware/RC_CRSF_Router/`). Gebaut über GitHub Actions; Port A und Telemetrie am 04.11.2026 auf Hardware getestet. Funk-Eingang (ab v0.4.0), LiPo-Einstellungen (v0.4.3) und Werkseinstellung (v0.4.4) sind noch nicht auf Hardware getestet. Fertige Firmware: [PiperPilot Web-Flasher](https://mnorden81.github.io/PiperPilot-Web-Flasher/), Modul „CRSF-Router S3“; jede neue Version oben in der CHANGELOG.md wird beim Merge automatisch als Release freigegeben. Das erste Gerüst v0.2.0 liegt zum Vergleich in `firmware/v0.2.0-geruest/`. Alle Versionen: [CHANGELOG.md](CHANGELOG.md).
 
 ![Testaufbau: TX16S zeigt CRSF-Router@15 und zwei Sound-Minis hinter dem Router](docs/bilder/testaufbau.jpg)
 
@@ -171,7 +171,7 @@ Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw/Leck) und Baudrate von Por
 
 | Ordner | Inhalt |
 |---|---|
-| `firmware/` | Firmware: Arduino-Sketch `RC_CRSF_Router/` und das erste Gerüst v0.2.0 |
+| `firmware/` | Firmware: Arduino-Sketch `RC_CRSF_Router/` (das erste Gerüst v0.2.0 liegt in der Git-Historie) |
 | `hardware/` | Schaltplan und Platine (folgt) |
 | `CHANGELOG.md` | alle Versionen mit Änderungen |
 | `docs/` | Anleitung S.Port-Kabel (`sport-kabel.html`), erster Projektentwurf (`PROJEKT.md`, Archiv), Bilder |
