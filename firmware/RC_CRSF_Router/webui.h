@@ -51,7 +51,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
   <label>LiPo Sensor 1 <select id="sp0"></select></label>
   <label>LiPo Sensor 2 <select id="sp1"></select></label>
   <label>LiPo Quelle <select id="spsrc"></select></label>
-  <p class="mut">FrSky FLVSS ab Werk: ID 2 (A1). Ein zweiter Sensor am selben Kabel braucht eine andere ID (z.&nbsp;B. ID 3). LiPo Quelle = Nummer der Zellspannungen im Sender (Sensor 1 und 2). Haben mehrere Module LiPo-Sensoren, jedem eine eigene Quelle geben. Quelle 8 nutzt der Router selbst für „Empfängerspannung als Zellen-Wert“. Gilt sofort.</p>
+  <p class="mut">FrSky FLVSS ab Werk: ID 2 (A1). Jeder Sensor am selben Kabel braucht eine eigene ID. LiPo Sensor 1/2 legt fest, welcher Sensor Pack 1 und Pack 2 wird; weitere FLVSS findet der Router selbst (Pack 3 bis 6). LiPo Quelle = Nummer der Zellspannungen von Pack 1 im Sender, die weiteren Packs zählen hoch. Haben mehrere Module LiPo-Sensoren, jedem eine eigene Quelle geben. Quelle 8 nutzt der Router selbst für „Empfängerspannung als Zellen-Wert“. Gilt sofort.</p>
   </div>
   <div id="lkrow" hidden></div>
   <p class="mut">CRSF = weitere Module (Kette), S.Port = FLVSS/MLVSS über Diode, GPS = NMEA-Modul, Leck = Wasserfühler (Leckagesensor). Rollen und Baudraten gelten nach einem Neustart.</p>
