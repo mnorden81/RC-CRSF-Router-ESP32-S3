@@ -63,7 +63,7 @@
 #include "src/RC_Common/rc_common.h"
 #include "src/RC_Common/CRSF_ESP32/crsf_esp32.h"
 #include "src/RC_Common/uart_ports.h"
-#include "src/RC_Common/sport_lipo.h"
+#include "src/RC_Common/sport_bus.h"
 #include "src/RC_Common/gps_speed.h"
 #include "src/RC_Common/lua_menu.h"
 #include "src/RC_Common/wifi_failsafe.h"
@@ -77,9 +77,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 4
-#define FW_PATCH 8
-static const char*   FW_VERSION       = "0.4.8";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 48
+#define FW_PATCH 9
+static const char*   FW_VERSION       = "0.4.9";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 49
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
