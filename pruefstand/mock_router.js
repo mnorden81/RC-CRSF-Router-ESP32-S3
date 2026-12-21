@@ -42,9 +42,23 @@ PST.register('mock_router', function (variant, ctx) {
         { id: 4, poll: '83', age: 90, frames: 120, d: [['0800', 60, '1E9F4B40'], ['0410', 15, '0000005B']] }] };
     }
     var lk = leak.status(); if (lk) s.leak = lk; else delete s.leak;   // v0.4.5
+    s.outEnable = !!C.outEnable; s.outs = outVals(t); s.outFs = false;   // v0.5.0: Ausgaenge
     if (boot.b === 3 || boot.c === 3) s.gps = { sats: 9, kmh: 12.4 }; else delete s.gps;
     return s;
   }
+  // v0.5.0: Ausgaenge, C.out = 8 x "Modus,Quelle,Nr,Umkehr,Min,Max,Hell,Blink,FS,FS-Wert"
+  var outSel = 0;
+  function outArr() { return String(C.out || '').split(';').map(function (r) { return r.split(',').map(Number); }); }
+  function outVal(i, t) {
+    var o = outArr()[i]; if (!C.outEnable || !o || !o[0]) return 'aus';
+    var x = Math.sin(t / 2 + i) * 1000; if (o[3]) x = -x;   // Beispiel: Knueppel bewegt sich langsam
+    if (o[0] === 4) return Math.round(o[4] * 10 + (o[5] - o[4]) * 10 * (x + 1000) / 2000) + ' us';
+    var on = x > 250;
+    if (o[0] === 3) return Math.round(o[6] * (x + 1000) / 2000) + ' %';
+    if (o[0] === 2) return (on && Math.floor(t * 100 / o[7]) % 2 === 0 ? o[6] : 0) + ' %';
+    return (on ? o[6] : 0) + ' %';
+  }
+  function outVals(t) { var r = []; for (var i = 0; i < 8; i++) r.push(outVal(i, t)); return r; }
   function handle(m, path, q, b) {
     var r = factory.handle(m, path, q) || common.handle(m, path, q, b); if (r) return r;
     if (path === '/api/status') return PST.json(status());
@@ -77,7 +91,9 @@ PST.register('mock_router', function (variant, ctx) {
       luaGetLedRgb: function () { return ledGrb; }, luaGetRestart: function () { return restart; },
       luaGetInput: function () { return C.input; },
       luaGetSportId: function (a) { var x = SP_POLL.indexOf(a ? C.sportId1 : C.sportId0); return x < 0 ? 1 : x; },
-      luaGetSportSrc: function () { return C.sportSrc; }
+      luaGetSportSrc: function () { return C.sportSrc; },
+      luaGetOutEn: function () { return C.outEnable ? 1 : 0; }, luaGetOutSel: function () { return outSel; },
+      luaGetOut: function (k) { return outArr()[outSel][k]; }
     },
     set: {
       luaSetRole: function (a, v) { var k = a ? 'portc' : 'portb'; if (v !== C[k + '_role'] && ROLE_BAUD[v] && v !== 4) C[k + '_baud'] = ROLE_BAUD[v]; C[k + '_role'] = v; },
@@ -90,7 +106,9 @@ PST.register('mock_router', function (variant, ctx) {
       luaSetRestart: function (a, v) { if (v) { restart = 1; setTimeout(function () { restart = 0; PST.reboot(); }, 300); } },
       luaSetInput: function (a, v) { C.input = v; },
       luaSetSportId: function (a, v) { C[a ? 'sportId1' : 'sportId0'] = SP_POLL[v]; },
-      luaSetSportSrc: function (a, v) { C.sportSrc = v; }
+      luaSetSportSrc: function (a, v) { C.sportSrc = v; },
+      luaSetOutEn: function (a, v) { C.outEnable = !!v; }, luaSetOutSel: function (a, v) { outSel = v; },
+      luaSetOut: function (k, v) { var o = outArr(); o[outSel][k] = v; if (k === 1 && v && o[outSel][2] > 8) o[outSel][2] = 8; C.out = o.map(function (r) { return r.join(','); }).join(';'); }
     },
     views: {
       luaShowVersion: function (it, v) { v.text = ctx.variant.version + ' S3'; },
@@ -103,6 +121,18 @@ PST.register('mock_router', function (variant, ctx) {
       luaShowTemp: function (it, v) { v.text = '41.5 C'; },
       luaShowCount: function (it, v) { var s = status(); v.text = String([s.fwdDown, s.fwdUp, s.dropped, s.crcDown][it.arg]); },
       luaShowDup: function (it, v) { v.text = 'nein'; },
+      luaShowOutFolder: function (it, v) { v.name = C.outEnable ? 'Ausgaenge (an)' : 'Ausgaenge (aus)'; },
+      luaViewOutSel: function (it, v) { if (!C.outEnable) v.hidden = true; },
+      luaViewOut: function (it, v) {
+        var o = outArr()[outSel], k = it.arg;
+        if (!C.outEnable || (k >= 1 && !o[0])) { v.hidden = true; return; }
+        if (k === 2 && o[1]) v.max = 8;
+        if ((k === 4 || k === 5) && o[0] !== 4) v.hidden = true;
+        if (k === 6 && o[0] === 4) v.hidden = true;
+        if (k === 7 && o[0] !== 2) v.hidden = true;
+        if (k === 9 && o[8] !== 2) v.hidden = true;
+      },
+      luaShowOutValue: function (it, v) { if (!C.outEnable) { v.hidden = true; return; } v.text = outVal(outSel, (Date.now() - t0) / 1000); },
       luaViewFunkInfo: function (it, v) { v.text = boot.input ? '1 Geg., 0.2% Verl., -48 dBm' : 'Funk aus'; }
     }
   }, PST.funkLua(funkCfg, function () { return C.input; }, function (v) { C.input = v; }));
@@ -115,7 +145,7 @@ PST.register('mock_router', function (variant, ctx) {
     hw: function () {
       return [['Board', 'ESP32-S3 Zero'], ['Port A (Eingang)', 'RX ' + K.PIN_UPLINK_RX + ' / TX ' + K.PIN_UPLINK_TX],
         ['Port B', 'RX ' + K.PIN_PORTB_RX + ' / TX ' + K.PIN_PORTB_TX], ['Port C', 'RX ' + K.PIN_PORTC_RX + ' / TX ' + K.PIN_PORTC_TX],
-        ['Status-LED', 'GPIO ' + K.PIN_STATUS_LED], ['Spannungsmessung', 'GPIO ' + K.PIN_VSENSE], ['Eingang (Start)', IN[boot.input]]];
+        ['Status-LED', 'GPIO ' + K.PIN_STATUS_LED], ['Spannungsmessung', 'GPIO ' + K.PIN_VSENSE], ['Ausgänge 1-8', 'GPIO 2, 3, 4, 9, 10, 11, 12, 13' + (C.outEnable ? '' : ' (aus)')], ['Eingang (Start)', IN[boot.input]]];
     }
   };
 });

@@ -2,6 +2,15 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.5.0 (RC_Common 1.10.1)
+- **Neu: 8 Ausgänge, wahlweise.** Einstellung „Ausgänge“ Aus/An in Lua (Ordner „Ausgaenge“) und WebUI (Reiter „Ausgänge“), ab Werk **aus**: dann arbeitet der Router genau wie vorher.
+  - Ausgang 1–8 = GPIO 2, 3, 4, 9, 10, 11, 12, 13 (freie Pins der S3-Zero-Leisten).
+  - Je Ausgang: Modus Aus / Schalter / Blinken / Dimmer / Servo (50 Hz), Quelle RC-Kanal 1–16 oder WM-Schalter 1–8 (Widget-Befehle an die Moduladresse des Routers, Dimmer über MWprop), Umkehr, Servo min/max, Helligkeit, Blinkzeit, Failsafe Halten / Aus / Wert.
+  - Failsafe nach 1 s ohne Kanal-Frame (als Funk-Teilnehmer auch bei „ELRS-Link weg“). Vor dem ersten Signal bleiben alle Ausgänge aus bzw. ohne Servopuls.
+  - Lua: 14 neue Felder (49–62) mit Auswahl „Ausgang Nr“ wie beim Multiswitch, die Felder erscheinen erst bei „Ausgänge: An“. Die Routing-Leistung ändert sich nicht, die Pulse macht die LEDC-Hardware.
+  - Pins liefern nur 3,3 V: Lasten über Treiber, Servos direkt vom Empfänger/BEC versorgen (README „Ausgänge“).
+- Noch nicht auf Hardware getestet.
+
 ## v0.4.9 (RC_Common 1.10.1)
 - **Aufgeräumt (RC_Common 1.10.1), keine neue Funktion:** In der CRSF-Bibliothek rund 300 Zeilen ungenutzter Code und auskommentierte Debug-Ausgaben entfernt. Die S.Port-Datei heißt jetzt `sport_bus` statt `sport_lipo`, weil sie seit 1.9.0 den ganzen Bus abfragt.
 - Hilfetext zu „LiPo Sensor 1/2“ und „LiPo Quelle“: die zwei Felder legen nur Pack 1 und Pack 2 fest, weitere FLVSS findet der Router selbst (Pack 3 bis 6).
