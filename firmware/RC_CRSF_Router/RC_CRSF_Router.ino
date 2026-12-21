@@ -47,9 +47,9 @@
 
    ── Ausgaenge (v0.5.0, router_outputs.h) ──────────────────────────────
    Wahlweise (Lua/WebUI "Ausgaenge" Aus/An, Werk Aus): 8 Ausgaenge an
-   GPIO 2, 3, 4, 9, 10, 11, 12, 13, je Ausgang Schalter, Blinken, Dimmer
-   oder Servo, gesteuert von RC-Kanal 1-16 oder WM-Schalter 1-8 (Widget,
-   Moduladresse des Routers). Failsafe je Ausgang. Pins nur 3,3 V / wenige
+   GPIO 2, 3, 4, 9, 10, 11, 12, 13, je Ausgang Schalter, Blinken oder
+   Dimmer (nur ueber das WM-Widget, WM-Schalter 1-8 an die Moduladresse des
+   Routers, Dimmer per MWprop) oder Servo (RC-Kanal 1-16). Failsafe je Ausgang. Pins nur 3,3 V / wenige
    mA: Lasten ueber Treiber, Servos direkt vom Empfaenger/BEC versorgen.
 
    ── Telemetrie ────────────────────────────────────────────────────────
@@ -145,11 +145,11 @@ static bool outFailsafe(unsigned long now) {
 static constexpr uint8_t FACTORY_FI = 39;   // v0.4.4: Ordner "Werkseinstellung" (39-42)
 // 43-48 Leckagesensor (v0.4.5, Ordner Ports, nur bei Rolle Leck)
 static constexpr uint8_t LEAK_FI = 43;
-// 49-62 Ausgaenge (v0.5.0): 49 Ordner, 50 Ausgaenge Aus/An, 51 Ausgang Nr,
-//   52 Modus, 53 Quelle, 54 Kanal/Schalter, 55 Umkehr, 56 Servo min,
-//   57 Servo max, 58 Helligkeit, 59 Blinkzeit, 60 Failsafe, 61 FS-Wert, 62 Info Ausgabe
+// 49-61 Ausgaenge (v0.5.0): 49 Ordner, 50 Ausgaenge Aus/An, 51 Ausgang Nr,
+//   52 Modus, 53 WM-Schalter bzw. RC-Kanal (Servo), 54 Umkehr, 55 Servo min,
+//   56 Servo max, 57 Helligkeit, 58 Blinkzeit, 59 Failsafe, 60 FS-Wert, 61 Info Ausgabe
 static constexpr uint8_t OUT_FI = 49;
-static constexpr uint8_t LUA_COUNT = 62;
+static constexpr uint8_t LUA_COUNT = 61;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, sizeof(luaItems) / sizeof(luaItems[0]));
 
@@ -279,11 +279,14 @@ static void luaViewOut(uint8_t k, LuaView& v, char*) {
     const OutCfg& c = cfg.out[outSel];
     if (!cfg.outEnable) { v.hidden = true; return; }
     if (k >= 1 && c.mode == OUTM_OFF) { v.hidden = true; return; }   // Modus Aus: nur "Modus" zeigen
-    if (k == 2 && c.src == OUTS_WM) v.max = 8;                         // WM-Schalter 1-8
-    if ((k == 4 || k == 5) && c.mode != OUTM_SERVO) v.hidden = true;
-    if (k == 6 && c.mode == OUTM_SERVO) v.hidden = true;
-    if (k == 7 && c.mode != OUTM_BLINK) v.hidden = true;
-    if (k == 9 && c.fs != OUTF_VALUE) v.hidden = true;
+    if (k == 1) {   // Servo: RC-Kanal 1-16, sonst nur WM-Widget (Schalter 1-8)
+        if (c.mode == OUTM_SERVO) v.name = "RC-Kanal";
+        else { v.name = "WM-Schalter"; v.max = 8; }
+    }
+    if ((k == 3 || k == 4) && c.mode != OUTM_SERVO) v.hidden = true;
+    if (k == 5 && c.mode == OUTM_SERVO) v.hidden = true;
+    if (k == 6 && c.mode != OUTM_BLINK) v.hidden = true;
+    if (k == 8 && c.fs != OUTF_VALUE) v.hidden = true;
 }
 static void luaViewOutSel(uint8_t, LuaView& v, char*) { if (!cfg.outEnable) v.hidden = true; }
 static void luaShowOutValue(uint8_t, LuaView& v, char* buf) {
@@ -345,17 +348,16 @@ static void buildLuaMenu() {
     m.select(50, 49, "Ausgaenge", "Aus;An", luaGetOutEn, luaSetOutEn);
     m.select(51, 49, "Ausgang Nr", "1 (GPIO2);2 (GPIO3);3 (GPIO4);4 (GPIO9);5 (GPIO10);6 (GPIO11);7 (GPIO12);8 (GPIO13)", luaGetOutSel, luaSetOutSel)->view = luaViewOutSel;
     m.select(52, 49, "Modus", "Aus;Schalter;Blinken;Dimmer;Servo", luaGetOut, luaSetOut, 0)->view = luaViewOut;
-    m.select(53, 49, "Quelle", "RC-Kanal;WM-Schalter", luaGetOut, luaSetOut, 1)->view = luaViewOut;
-    m.u8(54, 49, "Kanal / Schalter", 1, 16, "", luaGetOut, luaSetOut, 2)->view = luaViewOut;
-    m.select(55, 49, "Umkehr", AUS_EIN, luaGetOut, luaSetOut, 3)->view = luaViewOut;
-    m.u8(56, 49, "Servo min", 50, 250, "x10us", luaGetOut, luaSetOut, 4)->view = luaViewOut;
-    m.u8(57, 49, "Servo max", 50, 250, "x10us", luaGetOut, luaSetOut, 5)->view = luaViewOut;
-    m.u8(58, 49, "Helligkeit", 0, 100, "%", luaGetOut, luaSetOut, 6)->view = luaViewOut;
-    m.u8(59, 49, "Blinkzeit", 5, 200, "x10ms", luaGetOut, luaSetOut, 7)->view = luaViewOut;
-    m.select(60, 49, "Failsafe", "Halten;Aus;Wert", luaGetOut, luaSetOut, 8)->view = luaViewOut;
-    m.u8(61, 49, "Failsafe Wert", 0, 100, "%", luaGetOut, luaSetOut, 9)->view = luaViewOut;
-    m.info(62, 49, "Ausgabe", "")->view = luaShowOutValue;
-    static_assert(OUT_FI + 13 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
+    m.u8(53, 49, "WM-Schalter", 1, 16, "", luaGetOut, luaSetOut, 1)->view = luaViewOut;
+    m.select(54, 49, "Umkehr", AUS_EIN, luaGetOut, luaSetOut, 2)->view = luaViewOut;
+    m.u8(55, 49, "Servo min", 50, 250, "x10us", luaGetOut, luaSetOut, 3)->view = luaViewOut;
+    m.u8(56, 49, "Servo max", 50, 250, "x10us", luaGetOut, luaSetOut, 4)->view = luaViewOut;
+    m.u8(57, 49, "Helligkeit", 0, 100, "%", luaGetOut, luaSetOut, 5)->view = luaViewOut;
+    m.u8(58, 49, "Blinkzeit", 5, 200, "x10ms", luaGetOut, luaSetOut, 6)->view = luaViewOut;
+    m.select(59, 49, "Failsafe", "Halten;Aus;Wert", luaGetOut, luaSetOut, 7)->view = luaViewOut;
+    m.u8(60, 49, "Failsafe Wert", 0, 100, "%", luaGetOut, luaSetOut, 8)->view = luaViewOut;
+    m.info(61, 49, "Ausgabe", "")->view = luaShowOutValue;
+    static_assert(OUT_FI + 12 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
 }
 
 // ======== Status-LED ==================================================

@@ -180,11 +180,10 @@ Wahlweise: Lua-Ordner „Ausgaenge“ bzw. WebUI-Reiter „Ausgänge“ → „A
 Je Ausgang einstellbar (im Lua-Menü über „Ausgang Nr“, wie beim Multiswitch):
 
 - **Modus:** Aus, Schalter, Blinken, Dimmer oder Servo (50 Hz)
-- **Quelle:** RC-Kanal 1–16 oder WM-Schalter 1–8. WM-Schalter sind die Multiswitch-Befehle des Widgets an die Moduladresse des Routers; ein Dimmer mit WM-Quelle folgt MWprop.
+- **Schalter, Blinken, Dimmer** folgen nur dem WM-Widget: WM-Schalter 1–8, also die Multiswitch-Befehle des Widgets an die Moduladresse des Routers. Darüber wird ein- und ausgeschaltet, das Blinken an- und abgestellt und der Dimmer per MWprop gedimmt.
+- **Servo** folgt einem RC-Kanal 1–16.
 - **Umkehr**, **Servo min/max** (500–2500 µs, Vorgabe 1000/2000), **Helligkeit** (Schalter, Blinken, Maximum beim Dimmer), **Blinkzeit**
 - **Failsafe** (nach 1 s ohne Kanal-Frame): Halten (läuft mit den letzten Werten weiter), Aus (Servo ohne Puls) oder fester Wert in %. Vor dem ersten Signal sind alle Ausgänge aus.
-
-Ein Schalter schaltet ab etwa 1625 µs ein (unter 1575 µs wieder aus), die Mittelstellung eines 3-Stufen-Schalters ist also aus.
 
 **Anschluss:** Die Pins liefern nur 3,3 V und wenige mA. Lampen, Relais und Motoren nur über einen Treiber (MOSFET, ULN2803/UDN2981). Servos (z. B. SG90, bis etwa 700 mA beim Anlaufen) bekommen Plus und Minus direkt vom Empfänger bzw. BEC, nicht vom S3-Zero; nur die Signalleitung geht an den Pin. Ein Elko 470 µF an der Servo-Versorgung fängt Spannungseinbrüche ab. GPIO 3 ist ein Strapping-Pin: beim Einschalten nichts anschließen, das ihn fest auf High oder Low zieht.
 

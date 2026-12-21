@@ -10,8 +10,10 @@
  * Ausgang 1-8 = GPIO 2, 3, 4, 9, 10, 11, 12, 13 (S3-Zero-Leisten).
  * Je Ausgang:
  *   Modus    Aus / Schalter / Blinken / Dimmer / Servo
- *   Quelle   RC-Kanal 1-16 oder WM-Schalter 1-8 (Multiswitch-Befehle des
- *            Widgets an die Moduladresse des Routers, MWprop fuer Dimmer)
+ *   Servo    folgt einem RC-Kanal 1-16
+ *   Schalter, Blinken, Dimmer folgen nur dem WM-Widget: WM-Schalter 1-8
+ *            (Multiswitch-Befehle an die Moduladresse des Routers), Dimmer
+ *            ueber MWprop auf derselben Nummer
  *   Umkehr, Servo Min/Max (x10 us), Helligkeit %, Blinkzeit (x10 ms),
  *   Failsafe Halten / Aus / Wert, Failsafe-Wert %
  * Failsafe: kein Kanal-Frame seit 1 s (oder Funk-Teilnehmer meldet ELRS-Link weg).
@@ -31,9 +33,6 @@ static constexpr uint8_t OUTM_SWITCH = 1;
 static constexpr uint8_t OUTM_BLINK  = 2;
 static constexpr uint8_t OUTM_DIM    = 3;
 static constexpr uint8_t OUTM_SERVO  = 4;
-// Quelle
-static constexpr uint8_t OUTS_RC = 0;
-static constexpr uint8_t OUTS_WM = 1;
 // Failsafe
 static constexpr uint8_t OUTF_HOLD  = 0;
 static constexpr uint8_t OUTF_OFF   = 1;
@@ -41,8 +40,7 @@ static constexpr uint8_t OUTF_VALUE = 2;
 
 struct OutCfg {
     uint8_t mode;    // OUTM_*
-    uint8_t src;     // OUTS_*
-    uint8_t num;     // RC-Kanal 1-16 bzw. WM-Schalter 1-8
+    uint8_t num;     // Servo: RC-Kanal 1-16, sonst WM-Schalter 1-8
     uint8_t rev;     // 0/1 Umkehr
     uint8_t sMin;    // Servo min, x10 us (50-250)
     uint8_t sMax;    // Servo max, x10 us (50-250)
@@ -51,11 +49,11 @@ struct OutCfg {
     uint8_t fs;      // OUTF_*
     uint8_t fsVal;   // Failsafe-Wert 0-100 % (Servo: Weg von Min nach Max)
 };
-static constexpr uint8_t OUT_CFG_FIELDS = 10;
+static constexpr uint8_t OUT_CFG_FIELDS = 9;
 
 void outDefaults(OutCfg* o);
 void outSanitize(OutCfg* o);
-String outCfgString(const OutCfg* o);              // "m,s,n,r,a,b,p,k,f,v;..." fuer /api/config
+String outCfgString(const OutCfg* o);              // "m,n,r,a,b,p,k,f,v;..." fuer /api/config
 bool   outCfgFromString(const String& s, OutCfg* o);
 
 void outBegin();                                   // Pins nach cfg.outEnable einrichten

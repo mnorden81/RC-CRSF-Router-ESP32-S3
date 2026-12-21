@@ -46,17 +46,17 @@ PST.register('mock_router', function (variant, ctx) {
     if (boot.b === 3 || boot.c === 3) s.gps = { sats: 9, kmh: 12.4 }; else delete s.gps;
     return s;
   }
-  // v0.5.0: Ausgaenge, C.out = 8 x "Modus,Quelle,Nr,Umkehr,Min,Max,Hell,Blink,FS,FS-Wert"
+  // v0.5.0: Ausgaenge, C.out = 8 x "Modus,Nr,Umkehr,Min,Max,Hell,Blink,FS,FS-Wert"
   var outSel = 0;
   function outArr() { return String(C.out || '').split(';').map(function (r) { return r.split(',').map(Number); }); }
   function outVal(i, t) {
     var o = outArr()[i]; if (!C.outEnable || !o || !o[0]) return 'aus';
-    var x = Math.sin(t / 2 + i) * 1000; if (o[3]) x = -x;   // Beispiel: Knueppel bewegt sich langsam
-    if (o[0] === 4) return Math.round(o[4] * 10 + (o[5] - o[4]) * 10 * (x + 1000) / 2000) + ' us';
+    var x = Math.sin(t / 2 + i) * 1000; if (o[2]) x = -x;   // Beispiel: Knueppel bzw. Widget bewegt sich langsam
+    if (o[0] === 4) return Math.round(o[3] * 10 + (o[4] - o[3]) * 10 * (x + 1000) / 2000) + ' us';
     var on = x > 250;
-    if (o[0] === 3) return Math.round(o[6] * (x + 1000) / 2000) + ' %';
-    if (o[0] === 2) return (on && Math.floor(t * 100 / o[7]) % 2 === 0 ? o[6] : 0) + ' %';
-    return (on ? o[6] : 0) + ' %';
+    if (o[0] === 3) return Math.round(o[5] * (x + 1000) / 2000) + ' %';
+    if (o[0] === 2) return (on && Math.floor(t * 100 / o[6]) % 2 === 0 ? o[5] : 0) + ' %';
+    return (on ? o[5] : 0) + ' %';
   }
   function outVals(t) { var r = []; for (var i = 0; i < 8; i++) r.push(outVal(i, t)); return r; }
   function handle(m, path, q, b) {
@@ -108,7 +108,7 @@ PST.register('mock_router', function (variant, ctx) {
       luaSetSportId: function (a, v) { C[a ? 'sportId1' : 'sportId0'] = SP_POLL[v]; },
       luaSetSportSrc: function (a, v) { C.sportSrc = v; },
       luaSetOutEn: function (a, v) { C.outEnable = !!v; }, luaSetOutSel: function (a, v) { outSel = v; },
-      luaSetOut: function (k, v) { var o = outArr(); o[outSel][k] = v; if (k === 1 && v && o[outSel][2] > 8) o[outSel][2] = 8; C.out = o.map(function (r) { return r.join(','); }).join(';'); }
+      luaSetOut: function (k, v) { var o = outArr(); o[outSel][k] = v; if (o[outSel][0] !== 4 && o[outSel][1] > 8) o[outSel][1] = 8; C.out = o.map(function (r) { return r.join(','); }).join(';'); }
     },
     views: {
       luaShowVersion: function (it, v) { v.text = ctx.variant.version + ' S3'; },
@@ -126,11 +126,11 @@ PST.register('mock_router', function (variant, ctx) {
       luaViewOut: function (it, v) {
         var o = outArr()[outSel], k = it.arg;
         if (!C.outEnable || (k >= 1 && !o[0])) { v.hidden = true; return; }
-        if (k === 2 && o[1]) v.max = 8;
-        if ((k === 4 || k === 5) && o[0] !== 4) v.hidden = true;
-        if (k === 6 && o[0] === 4) v.hidden = true;
-        if (k === 7 && o[0] !== 2) v.hidden = true;
-        if (k === 9 && o[8] !== 2) v.hidden = true;
+        if (k === 1) { if (o[0] === 4) v.name = 'RC-Kanal'; else { v.name = 'WM-Schalter'; v.max = 8; } }
+        if ((k === 3 || k === 4) && o[0] !== 4) v.hidden = true;
+        if (k === 5 && o[0] === 4) v.hidden = true;
+        if (k === 6 && o[0] !== 2) v.hidden = true;
+        if (k === 8 && o[7] !== 2) v.hidden = true;
       },
       luaShowOutValue: function (it, v) { if (!C.outEnable) { v.hidden = true; return; } v.text = outVal(outSel, (Date.now() - t0) / 1000); },
       luaViewFunkInfo: function (it, v) { v.text = boot.input ? '1 Geg., 0.2% Verl., -48 dBm' : 'Funk aus'; }

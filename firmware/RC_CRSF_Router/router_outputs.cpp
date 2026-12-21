@@ -30,8 +30,7 @@ static uint8_t  wmProp[OUT_COUNT];      // MWprop 0-100 %
 void outDefaults(OutCfg* o) {
     for (uint8_t i = 0; i < OUT_COUNT; i++) {
         o[i].mode  = OUTM_OFF;
-        o[i].src   = OUTS_RC;
-        o[i].num   = 5 + i;   // Kanal 5-12
+        o[i].num   = 1 + i;   // WM-Schalter 1-8 (als Servo: Kanal 1-8)
         o[i].rev   = 0;
         o[i].sMin  = 100;     // 1000 us
         o[i].sMax  = 200;     // 2000 us
@@ -46,8 +45,7 @@ void outSanitize(OutCfg* o) {
     for (uint8_t i = 0; i < OUT_COUNT; i++) {
         OutCfg& c = o[i];
         if (c.mode > OUTM_SERVO) c.mode = OUTM_OFF;
-        if (c.src > OUTS_WM) c.src = OUTS_RC;
-        uint8_t maxNum = c.src == OUTS_WM ? 8 : 16;
+        uint8_t maxNum = c.mode == OUTM_SERVO ? 16 : 8;
         if (c.num < 1) c.num = 1;
         if (c.num > maxNum) c.num = maxNum;
         if (c.rev > 1) c.rev = 1;
@@ -65,7 +63,7 @@ String outCfgString(const OutCfg* o) {
     for (uint8_t i = 0; i < OUT_COUNT; i++) {
         const OutCfg& c = o[i];
         if (i) s += ';';
-        s += String(c.mode) + ',' + c.src + ',' + c.num + ',' + c.rev + ',' + c.sMin + ',' + c.sMax + ',' +
+        s += String(c.mode) + ',' + c.num + ',' + c.rev + ',' + c.sMin + ',' + c.sMax + ',' +
              c.pwm + ',' + c.blink + ',' + c.fs + ',' + c.fsVal;
     }
     return s;
@@ -124,10 +122,10 @@ static void writePct(uint8_t i, uint8_t pct) {
     ledcWrite(OUT_PINS[i], (uint32_t)pct * ((1UL << PWM_BITS) - 1) / 100UL);
 }
 
-// Eingang als -1000..+1000 (Mitte 0), aus RC-Kanal oder WM-Schalter/MWprop
+// Eingang als -1000..+1000 (Mitte 0): Servo aus dem RC-Kanal, sonst WM-Schalter/MWprop
 static int16_t outInput(const OutCfg& c, uint8_t i) {
     int16_t t;
-    if (c.src == OUTS_WM) {
+    if (c.mode != OUTM_SERVO) {
         if (c.mode == OUTM_DIM) t = (int16_t)wmProp[c.num - 1] * 20 - 1000;
         else t = bitRead(wmBits, c.num - 1) ? 1000 : -1000;
     } else {

@@ -5,9 +5,9 @@ Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version
 ## v0.5.0 (RC_Common 1.10.1)
 - **Neu: 8 Ausgänge, wahlweise.** Einstellung „Ausgänge“ Aus/An in Lua (Ordner „Ausgaenge“) und WebUI (Reiter „Ausgänge“), ab Werk **aus**: dann arbeitet der Router genau wie vorher.
   - Ausgang 1–8 = GPIO 2, 3, 4, 9, 10, 11, 12, 13 (freie Pins der S3-Zero-Leisten).
-  - Je Ausgang: Modus Aus / Schalter / Blinken / Dimmer / Servo (50 Hz), Quelle RC-Kanal 1–16 oder WM-Schalter 1–8 (Widget-Befehle an die Moduladresse des Routers, Dimmer über MWprop), Umkehr, Servo min/max, Helligkeit, Blinkzeit, Failsafe Halten / Aus / Wert.
+  - Je Ausgang: Modus Aus / Schalter / Blinken / Dimmer / Servo (50 Hz), Schalter/Blinken/Dimmer nur über das WM-Widget (WM-Schalter 1–8 an die Moduladresse des Routers, Dimmer über MWprop), Servo über RC-Kanal 1–16, Umkehr, Servo min/max, Helligkeit, Blinkzeit, Failsafe Halten / Aus / Wert.
   - Failsafe nach 1 s ohne Kanal-Frame (als Funk-Teilnehmer auch bei „ELRS-Link weg“). Vor dem ersten Signal bleiben alle Ausgänge aus bzw. ohne Servopuls.
-  - Lua: 14 neue Felder (49–62) mit Auswahl „Ausgang Nr“ wie beim Multiswitch, die Felder erscheinen erst bei „Ausgänge: An“. Die Routing-Leistung ändert sich nicht, die Pulse macht die LEDC-Hardware.
+  - Lua: 13 neue Felder (49–61) mit Auswahl „Ausgang Nr“ wie beim Multiswitch, die Felder erscheinen erst bei „Ausgänge: An“. Die Routing-Leistung ändert sich nicht, die Pulse macht die LEDC-Hardware.
   - Pins liefern nur 3,3 V: Lasten über Treiber, Servos direkt vom Empfänger/BEC versorgen (README „Ausgänge“).
 - Noch nicht auf Hardware getestet.
 
