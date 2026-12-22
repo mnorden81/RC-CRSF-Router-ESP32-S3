@@ -8,6 +8,7 @@
 #include "src/RC_Common/config_backup.h"
 #include "src/RC_Common/funk_link.h"
 #include "src/RC_Common/factory_reset.h"
+#include "src/RC_Common/wifi_ap.h"   // RC_Common 1.10.2: DHCP ohne Router, Seite mit Zeitlimit
 
 extern FunkLink funk;   // RC_CRSF_Router.ino (v0.4.0)
 
@@ -95,7 +96,7 @@ static void handleConfigPost() {
 }
 
 void webBegin() {
-    server.on("/", HTTP_GET, []() { server.send(200, "text/html", WEBUI_HTML); });
+    server.on("/", HTTP_GET, []() { rcSendPage(server, "text/html", (const uint8_t*)WEBUI_HTML, strlen(WEBUI_HTML)); });   // RC_Common 1.10.2: 3 s Zeitlimit
     server.on("/api/status", HTTP_GET, []() { sendJson(routerStatusJson()); });
     server.on("/api/config", HTTP_GET, []() { sendJson(configJson()); });
     server.on("/api/config", HTTP_POST, handleConfigPost);
@@ -115,6 +116,7 @@ void webEnableAP() {
     IPAddress ip, mask(255, 255, 255, 0);
     if (!ip.fromString(cfg.common.ip)) ip.fromString("192.168.1.1");
     WiFi.softAPConfig(ip, ip, mask);
+    rcApDhcpOhneRouter();   // RC_Common 1.10.2: Windows trennt sonst nach einigen Minuten
     server.begin();
     apActive = true;
     Serial.printf("WLAN an: \"%s\", http://%s\n", cfg.common.ssid, WiFi.softAPIP().toString().c_str());
