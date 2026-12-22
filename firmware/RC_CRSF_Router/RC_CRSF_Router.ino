@@ -45,6 +45,13 @@
    Im Betrieb: BOOT 2-5 s halten und loslassen = WLAN an/aus,
                10-15 s = Werkseinstellung (LED blinkt rot, dann Dauer-Rot)
 
+   ── Ausgaenge (v0.5.0, router_outputs.h) ──────────────────────────────
+   Wahlweise (Lua/WebUI "Ausgaenge" Aus/An, Werk Aus): 8 Ausgaenge an
+   GPIO 2, 3, 4, 9, 10, 11, 12, 13, je Ausgang Schalter, Blinken oder
+   Dimmer (nur ueber das WM-Widget, WM-Schalter 1-8 an die Moduladresse des
+   Routers, Dimmer per MWprop) oder Servo (RC-Kanal 1-16). Failsafe je Ausgang. Pins nur 3,3 V / wenige
+   mA: Lasten ueber Treiber, Servos direkt vom Empfaenger/BEC versorgen.
+
    ── Telemetrie ────────────────────────────────────────────────────────
    Empfaengerspannung (Spannungsteiler an GPIO1) als RxBt oder Zellen-Wert,
    Temperatur des ESP32 (0x0D), dazu S.Port-FLVSS und GPS an Port B/C.
@@ -73,13 +80,14 @@
 #include "pins.h"
 #include "router_config.h"
 #include "router_web.h"
+#include "router_outputs.h"   // v0.5.0: Ausgaenge an GPIO 2-13
 
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
-#define FW_MINOR 4
-#define FW_PATCH 9
-static const char*   FW_VERSION       = "0.4.9";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 49
+#define FW_MINOR 5
+#define FW_PATCH 0
+static const char*   FW_VERSION       = "0.5.0";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 50
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -112,6 +120,15 @@ static bool configError()              { return dupAny() || uartPorts[1].duplica
 
 void routerRequestRestart() { cfgSave(); restartAtMs = millis() + 500; if (!restartAtMs) restartAtMs = 1; }
 
+// ======== Failsafe fuer die Ausgaenge (v0.5.0) ===========================
+// Kein Kanal-Frame seit 1 s, oder als Funk-Teilnehmer meldet die Zentrale
+// "ELRS-Link weg".
+static bool outFailsafe(unsigned long now) {
+    unsigned long t = crsf.getLastRcFrameMs();
+    if (t == 0 || now - t > 1000) return true;
+    return cfg.input == IN_FUNK && funk.elrsLink() == 2;
+}
+
 // ======== Lua-Menue ===================================================
 //  0 Root            1 Info Version
 //  2 Ordner Ports    3 Port B Rolle  4 Port B Baud  5 Port C Rolle  6 Port C Baud
@@ -128,7 +145,11 @@ void routerRequestRestart() { cfgSave(); restartAtMs = millis() + 500; if (!rest
 static constexpr uint8_t FACTORY_FI = 39;   // v0.4.4: Ordner "Werkseinstellung" (39-42)
 // 43-48 Leckagesensor (v0.4.5, Ordner Ports, nur bei Rolle Leck)
 static constexpr uint8_t LEAK_FI = 43;
-static constexpr uint8_t LUA_COUNT = 48;
+// 49-61 Ausgaenge (v0.5.0): 49 Ordner, 50 Ausgaenge Aus/An, 51 Ausgang Nr,
+//   52 Modus, 53 WM-Schalter bzw. RC-Kanal (Servo), 54 Umkehr, 55 Servo min,
+//   56 Servo max, 57 Helligkeit, 58 Blinkzeit, 59 Failsafe, 60 FS-Wert, 61 Info Ausgabe
+static constexpr uint8_t OUT_FI = 49;
+static constexpr uint8_t LUA_COUNT = 61;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, sizeof(luaItems) / sizeof(luaItems[0]));
 
@@ -241,6 +262,38 @@ static void luaViewFunkInfo(uint8_t, LuaView& v, char* buf) {
     v.text = buf;
 }
 
+// v0.5.0: Ausgaenge, ein Ordner mit Auswahl "Ausgang Nr" (wie Multiswitch)
+static uint8_t outSel = 0;
+static uint8_t luaGetOutEn(uint8_t)            { return cfg.outEnable ? 1 : 0; }
+static void    luaSetOutEn(uint8_t, uint8_t v) { cfg.outEnable = (v != 0); cfgMarkDirty(); }
+static uint8_t luaGetOutSel(uint8_t)           { return outSel; }
+static void    luaSetOutSel(uint8_t, uint8_t v){ outSel = v < OUT_COUNT ? v : 0; }
+static uint8_t luaGetOut(uint8_t k)            { return (&cfg.out[outSel].mode)[k]; }
+static void    luaSetOut(uint8_t k, uint8_t v) {
+    (&cfg.out[outSel].mode)[k] = v;
+    outSanitize(cfg.out);
+    cfgMarkDirty();
+}
+static void luaShowOutFolder(uint8_t, LuaView& v, char*) { v.name = cfg.outEnable ? "Ausgaenge (an)" : "Ausgaenge (aus)"; }
+static void luaViewOut(uint8_t k, LuaView& v, char*) {
+    const OutCfg& c = cfg.out[outSel];
+    if (!cfg.outEnable) { v.hidden = true; return; }
+    if (k >= 1 && c.mode == OUTM_OFF) { v.hidden = true; return; }   // Modus Aus: nur "Modus" zeigen
+    if (k == 1) {   // Servo: RC-Kanal 1-16, sonst nur WM-Widget (Schalter 1-8)
+        if (c.mode == OUTM_SERVO) v.name = "RC-Kanal";
+        else { v.name = "WM-Schalter"; v.max = 8; }
+    }
+    if ((k == 3 || k == 4) && c.mode != OUTM_SERVO) v.hidden = true;
+    if (k == 5 && c.mode == OUTM_SERVO) v.hidden = true;
+    if (k == 6 && c.mode != OUTM_BLINK) v.hidden = true;
+    if (k == 8 && c.fs != OUTF_VALUE) v.hidden = true;
+}
+static void luaViewOutSel(uint8_t, LuaView& v, char*) { if (!cfg.outEnable) v.hidden = true; }
+static void luaShowOutValue(uint8_t, LuaView& v, char* buf) {
+    if (!cfg.outEnable) { v.hidden = true; return; }
+    v.text = outValueText(outSel, buf, LUA_VIEW_BUF);
+}
+
 static void buildLuaMenu() {
     static const char* AUS_EIN = "Aus;Ein";
     LuaMenu& m = luaMenu;
@@ -289,7 +342,22 @@ static void buildLuaMenu() {
     static_assert(FACTORY_FI + 3 + 1 == LEAK_FI, "Lua-Feldnummern nicht lueckenlos");
     // v0.4.5: Leckagesensor (RC_Common leak_sensor, gleich in allen Modulen)
     leakLuaAdd(m, LEAK_FI, 2, &LEAK_HOOKS);
-    static_assert(LEAK_FI + LEAK_LUA_FIELDS - 1 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
+    static_assert(LEAK_FI + LEAK_LUA_FIELDS == OUT_FI, "Lua-Feldnummern nicht lueckenlos");
+    // v0.5.0: Ausgaenge (router_outputs.h), wirken sofort
+    m.folder(49, 0, "Ausgaenge")->view = luaShowOutFolder;
+    m.select(50, 49, "Ausgaenge", "Aus;An", luaGetOutEn, luaSetOutEn);
+    m.select(51, 49, "Ausgang Nr", "1 (GPIO2);2 (GPIO3);3 (GPIO4);4 (GPIO9);5 (GPIO10);6 (GPIO11);7 (GPIO12);8 (GPIO13)", luaGetOutSel, luaSetOutSel)->view = luaViewOutSel;
+    m.select(52, 49, "Modus", "Aus;Schalter;Blinken;Dimmer;Servo", luaGetOut, luaSetOut, 0)->view = luaViewOut;
+    m.u8(53, 49, "WM-Schalter", 1, 16, "", luaGetOut, luaSetOut, 1)->view = luaViewOut;
+    m.select(54, 49, "Umkehr", AUS_EIN, luaGetOut, luaSetOut, 2)->view = luaViewOut;
+    m.u8(55, 49, "Servo min", 50, 250, "x10us", luaGetOut, luaSetOut, 3)->view = luaViewOut;
+    m.u8(56, 49, "Servo max", 50, 250, "x10us", luaGetOut, luaSetOut, 4)->view = luaViewOut;
+    m.u8(57, 49, "Helligkeit", 0, 100, "%", luaGetOut, luaSetOut, 5)->view = luaViewOut;
+    m.u8(58, 49, "Blinkzeit", 5, 200, "x10ms", luaGetOut, luaSetOut, 6)->view = luaViewOut;
+    m.select(59, 49, "Failsafe", "Halten;Aus;Wert", luaGetOut, luaSetOut, 7)->view = luaViewOut;
+    m.u8(60, 49, "Failsafe Wert", 0, 100, "%", luaGetOut, luaSetOut, 8)->view = luaViewOut;
+    m.info(61, 49, "Ausgabe", "")->view = luaShowOutValue;
+    static_assert(OUT_FI + 12 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
 }
 
 // ======== Status-LED ==================================================
@@ -424,6 +492,7 @@ String routerStatusJson() {
     // v0.4.7: S.Port komplett (RC_Common 1.9.x): erkannte Werte und Bus-Scan
     if (sportLipoIsActive()) j += ",\"sportBus\":" + sportBusJson() + ",\"sportScan\":" + sportScanJson();
     if (leakIsActive()) j += "," + leakStatusJson();   // v0.4.5: Leckagesensor
+    j += ",\"outEnable\":" + String(cfg.outEnable ? "true" : "false") + "," + outStatusJson();   // v0.5.0
     if (gpsIsActive()) j += ",\"gps\":{\"sats\":" + String(gpsGetSatellites()) + ",\"kmh\":" + String(gpsGetSpeedKmh(), 1) + "}";
     j += "}";
     return j;
@@ -460,6 +529,7 @@ void setup() {
     uartPorts[1].role = cfg.common.role[1]; uartPorts[1].baud = cfg.common.baud[1];
     uartPortsBegin(uartPorts, 2, crsf, true);
 
+    outBegin();   // v0.5.0: Ausgaenge (nur wenn eingeschaltet)
     buildLuaMenu();
     cfgSave();   // fehlende Schluessel beim ersten Start anlegen
     Serial.printf("CRSF-Router %s, RC_Common %s, Adresse 0x%02X, Lua %u Felder\n",
@@ -504,9 +574,10 @@ void loop() {
         luaMenu.write(id, v);
         luaMenu.send(crsf, id);
     }
-    // Schaltbefehle (WM-Protokoll) sind fuer die Module weiter hinten, der
-    // Router selbst schaltet nichts.
-    if (crsf.getDeviceCommandReplyPending()) crsf.setDeviceCommandReplyPending(false);
+    // Schaltbefehle (WM-Protokoll) gehen weiter an die Module hinten; seit
+    // v0.5.0 wertet der Router sie auch fuer die eigenen Ausgaenge aus.
+    if (crsf.getDeviceCommandReplyPending()) { crsf.setDeviceCommandReplyPending(false); outCommand(); }
+    outUpdate(now, outFailsafe(now));   // v0.5.0
 
     if (cfgDirty && now - cfgDirtyMs >= 500) cfgSave();
 

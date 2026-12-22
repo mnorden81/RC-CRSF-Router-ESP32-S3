@@ -33,6 +33,8 @@ void cfgDefaults() {
     cfg.input          = IN_CABLE;
     cfg.funk           = FunkConfig();
     cfg.leak           = LEAK_DEFAULT;   // v0.4.5
+    cfg.outEnable      = false;          // v0.5.0: Router wie bisher, bis man die Ausgaenge einschaltet
+    outDefaults(cfg.out);
 }
 
 void cfgSanitize() {
@@ -46,6 +48,7 @@ void cfgSanitize() {
         if (sportPollToIndex(cfg.sportPollId[i]) >= SPORT_ID_COUNT) cfg.sportPollId[i] = SPORT_POLL_DEFAULT[i];
     cfg.sportSrc = sportSourceClamp(cfg.sportSrc);
     funkConfigClamp(cfg.funk);
+    outSanitize(cfg.out);
 }
 
 void cfgLoad() {
@@ -63,6 +66,8 @@ void cfgLoad() {
     cfg.input          = (uint8_t)p.getInt("input", cfg.input);
     funkConfigLoad(p, cfg.funk);
     leakNvsLoad(p, cfg.leak);   // v0.4.5: Leckagesensor
+    cfg.outEnable      = p.getInt("outen", 0) != 0;   // v0.5.0
+    if (p.getBytesLength("outs") == sizeof(cfg.out)) p.getBytes("outs", cfg.out, sizeof(cfg.out));
     p.end();
     cfgSanitize();
 }
@@ -82,6 +87,8 @@ void cfgSave() {
     p.putInt("input", cfg.input);
     funkConfigSave(p, cfg.funk);
     leakNvsSave(p, cfg.leak);   // v0.4.5: Leckagesensor
+    p.putInt("outen", cfg.outEnable ? 1 : 0);   // v0.5.0
+    p.putBytes("outs", cfg.out, sizeof(cfg.out));
     p.end();
     cfgDirty = false;
 }

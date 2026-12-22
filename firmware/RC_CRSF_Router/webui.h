@@ -35,7 +35,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
 .tw{overflow-x:auto}
 </style></head><body>
 <header><b>CRSF-Router</b><span id="hdr" class="mono"></span></header>
-<nav id="nav"><button data-t="over" class="on">Übersicht</button><button data-t="ports">Ports</button><button data-t="tele">Telemetrie</button><button data-t="funk">Funk</button><button data-t="sys">WLAN &amp; System</button></nav>
+<nav id="nav"><button data-t="over" class="on">Übersicht</button><button data-t="ports">Ports</button><button data-t="tele">Telemetrie</button><button data-t="funk">Funk</button><button data-t="outs">Ausgänge</button><button data-t="sys">WLAN &amp; System</button></nav>
 <main>
 <section id="t-over">
  <div class="card"><h2>Status</h2><div class="kv" id="st"></div></div>
@@ -87,6 +87,15 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
   <div class="row"><button class="s" id="freset">Zähler zurücksetzen</button></div>
   <p class="mut">Ampel: grün = Verlust unter 1 % und RSSI über −75 dBm, gelb = bis 5 % oder bis −85 dBm, rot = schlechter.</p></div>
 </section>
+<section id="t-outs" hidden>
+ <div class="card"><h2>Ausgänge (GPIO 2–13)</h2>
+  <label>Ausgänge benutzen <select id="oen"><option value="0">Aus (Router wie bisher)</option><option value="1">An</option></select></label>
+  <div id="orows"></div>
+  <p class="mut">Ausgang 1–8 = GPIO 2, 3, 4, 9, 10, 11, 12, 13. Schalter, Blinken und Dimmer folgen nur dem WM-Widget: WM-Schalter 1–8 an die Moduladresse des Routers, der Dimmer über MWprop. Servo folgt einem RC-Kanal 1–16. Umkehr dreht die Richtung. Failsafe greift nach 1 s ohne Kanal-Frame; „Halten“ läuft mit den letzten Werten weiter. Gilt sofort.</p>
+  <p class="warn">Pins liefern nur 3,3 V und wenige mA: Lampen, Relais und Motoren nur über Treiber (MOSFET, ULN/UDN). Servos bekommen Plus und Minus direkt vom Empfänger bzw. BEC, nur das Signal kommt vom Router.</p>
+  <div class="row"><button class="b" id="saveOuts">Speichern</button><span id="omsg2" class="mut"></span></div>
+ </div>
+</section>
 <section id="t-sys" hidden>
  <div class="card"><h2>WLAN</h2>
   <label>Name (SSID) <input id="ssid" maxlength="32"></label>
@@ -111,7 +120,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
 <script src="/rc_common.js"></script>
 <script>
 rcFactoryCard(document.getElementById('rc-factory'),{btn:'d',btn2:'s',
-  items:['Eingang Kabel/Funk, Modul-Adresse','Ports und Rollen, Baudraten','Spannung, Temperatur, LiPo-Sensoren','WLAN-Name, Passwort, Gerätename','Funk-Kopplung, LED-Reihenfolge'],
+  items:['Eingang Kabel/Funk, Modul-Adresse','Ports und Rollen, Baudraten','Spannung, Temperatur, LiPo-Sensoren','WLAN-Name, Passwort, Gerätename','Funk-Kopplung, LED-Reihenfolge','Ausgänge (danach aus)'],
   keep:'Flash-Backups'});
 </script>
 <script>
@@ -120,7 +129,7 @@ function post(u,d){return fetch(u,{method:'POST',headers:{'Content-Type':'applic
 function msg(id,r,t){$(id).textContent=r&&r.ok?t:'Fehler: '+rcErrText(r?r.error:'');}
 document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(){
   document.querySelectorAll('#nav button').forEach(function(x){x.classList.toggle('on',x===b);});
-  ['over','ports','tele','funk','sys'].forEach(function(t){$('t-'+t).hidden=t!==b.dataset.t;});
+  ['over','ports','tele','funk','outs','sys'].forEach(function(t){$('t-'+t).hidden=t!==b.dataset.t;});
   if(b.dataset.t==='funk')funkPoll();};});
 function kv(el,rows){$(el).innerHTML=rows.map(function(r){return '<span>'+r[0]+'</span><span>'+r[1]+'</span>';}).join('');}
 function hex(a){return '0x'+(0xC0+(+a)).toString(16).toUpperCase();}
@@ -162,7 +171,27 @@ function loadCfg(){fetch('/api/config').then(function(r){return r.json();}).then
   rcFillSportId($('sp0'),c.sportId0);rcFillSportId($('sp1'),c.sportId1);rcFillSelect($('spsrc'),RC_SPORT_SRC,c.sportSrc);rcLeakFill($('lkrow'),c);spRow();
   $('madr').value=c.moduleAddr;$('vmode').value=c.voltMode;$('vcorr').value=c.voltCorr;$('tsend').value=c.tempSend?1:0;
   $('ssid').value=c.ssid;$('ip').value=c.ip;$('dnam').value=c.devName;$('wauto').value=c.wifiAuto?1:0;$('wtmo').value=c.wifiTimeout;$('walw').value=c.wifiAlways?1:0;
-  $('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;funkRows();});}
+  outFill(c);$('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;funkRows();});}
+// v0.5.0: Ausgaenge, "out" = 8 x "Modus,Nr,Umkehr,Min,Max,Hell,Blink,FS,FS-Wert" (Nr: Servo RC-Kanal, sonst WM-Schalter) (Servo min/max x10 us, Blink x10 ms)
+var OPIN=[2,3,4,9,10,11,12,13],OMODE=['Aus','Schalter','Blinken','Dimmer','Servo'],OFS=['Halten','Aus','Wert'],OV=[];
+function osel(id,opts,v){return '<select id="'+id+'">'+opts.map(function(t,i){return '<option value="'+i+'"'+(i==v?' selected':'')+'>'+t+'</option>';}).join('')+'</select>';}
+function onum(id,v,a,b){return '<input id="'+id+'" type="number" min="'+a+'" max="'+b+'" value="'+v+'" style="width:70px">';}
+function outFill(c){$('oen').value=c.outEnable?1:0;OV=String(c.out||'').split(';').map(function(r){return r.split(',').map(Number);});
+  var h='<div class="tw"><table><tr><th>Nr</th><th>Modus</th><th>WM-Schalter / RC-Kanal</th><th>Umkehr</th><th>Servo min/max µs</th><th>Hell %</th><th>Blink ms</th><th>Failsafe</th><th>jetzt</th></tr>';
+  for(var i=0;i<8;i++){var o=OV[i]||[0,i+1,0,100,200,100,50,0,50];
+   h+='<tr><td>'+(i+1)+' <span class="mut">IO'+OPIN[i]+'</span></td><td>'+osel('om'+i,OMODE,o[0])+'</td><td>'+onum('on'+i,o[1],1,16)+' <span class="mut" id="ol'+i+'"></span></td><td>'+osel('or'+i,['Aus','Ein'],o[2])+'</td>'+
+    '<td>'+onum('oa'+i,o[3]*10,500,2500)+' '+onum('ob'+i,o[4]*10,500,2500)+'</td><td>'+onum('op'+i,o[5],0,100)+'</td><td>'+onum('ok'+i,o[6]*10,50,2000)+'</td>'+
+    '<td>'+osel('of'+i,OFS,o[7])+' '+onum('ov'+i,o[8],0,100)+'</td><td class="mono" id="oq'+i+'">–</td></tr>';}
+  $('orows').innerHTML=h+'</table></div>';outShow();
+  for(var k=0;k<8;k++)['om','of'].forEach(function(p){$(p+k).onchange=outShow;});}
+function outShow(){var en=$('oen').value==='1';$('orows').hidden=!en;for(var i=0;i<8;i++){var m=+$('om'+i).value,sv=m===4;
+  ['on','or','of'].forEach(function(p){$(p+i).disabled=!m;});$('oa'+i).disabled=$('ob'+i).disabled=!sv;$('op'+i).disabled=!m||sv;$('ok'+i).disabled=m!==2;$('ov'+i).disabled=!m||+$('of'+i).value!==2;
+  $('on'+i).max=sv?16:8;$('ol'+i).textContent=m?(sv?'RC-Kanal':'WM-Schalter'):'';}}
+$('oen').onchange=outShow;
+function onv(id,a,b,d){var v=Math.round(+$(id).value/d);return Math.max(a,Math.min(b,isNaN(v)?a:v));}
+$('saveOuts').onclick=function(){var r=[];for(var i=0;i<8;i++){var m=+$('om'+i).value;
+  r.push([m,onv('on'+i,1,m===4?16:8,1),+$('or'+i).value,onv('oa'+i,50,250,10),onv('ob'+i,50,250,10),onv('op'+i,0,100,1),onv('ok'+i,5,200,10),+$('of'+i).value,onv('ov'+i,0,100,1)].join(','));}
+  post('/api/config',{outEnable:$('oen').value==='1',out:r.join(';')}).then(function(x){msg('omsg2',x,'Gespeichert, gilt sofort.');loadCfg();});};
 function spRow(){$('sprow').hidden=!(+$('pbr').value===2||+$('pcr').value===2);$('lkrow').hidden=!(+$('pbr').value===5||+$('pcr').value===5);}
 // v0.4.5: Leckagesensor (RC_Common rcLeak*), wirkt sofort
 rcLeakRows($('lkrow'),{row:'lkrow',btn:'s',post:function(d){post('/api/config',d).then(function(r){msg('pmsg',r,d.leak_test?'Test-Alarm 10 s.':'Leckagesensor gespeichert.');});}});
@@ -199,6 +228,7 @@ function poll(){fetch('/api/status').then(function(r){return r.json();}).then(fu
   if(s.leak)sr.push(['Leckagesensor',s.leak.state+(s.leak.mv>=0?' · '+s.leak.mv+' mV':'')]);
   if(s.gps)sr.push(['GPS',s.gps.sats+' Satelliten, '+s.gps.kmh.toFixed(1)+' km/h']);
   if(!sr.length)sr.push(['–','kein S.Port oder GPS aktiv']);kv('sens',sr);
+  if(s.outs)s.outs.forEach(function(t,i){var e=$('oq'+i);if(e)e.textContent=t;});
 }).catch(function(){$('hdr').textContent='nicht erreichbar';});}
 loadCfg();bkList();poll();setInterval(poll,1000);
 </script></body></html>)HTML";

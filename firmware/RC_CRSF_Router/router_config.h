@@ -14,6 +14,7 @@
 #include "src/RC_Common/uart_roles.h"
 #include "src/RC_Common/funk_link.h"
 #include "src/RC_Common/leak_sensor.h"   // v0.4.5: Leckagesensor
+#include "router_outputs.h"              // v0.5.0: Ausgaenge
 
 // Spannung senden: 0 = Aus, 1 = als RxBt (Batterie-Frame 0x08),
 // 2 = als Zellen-Wert (Frame 0x0E, Quelle 8)
@@ -38,6 +39,8 @@ struct RouterConfig {
     uint8_t input;             // IN_* (v0.4.0, NVS "input")
     FunkConfig funk;           // Funk (v0.4.0, NVS fkid/fkch/fkpwr/fkrate/fkback)
     LeakConfig leak;           // v0.4.5: Leckagesensor (Rolle Leck), NVS lkmode/lksec/lktid/lkthr
+    bool    outEnable;         // v0.5.0: Ausgaenge an GPIO 2-13 benutzen (NVS "outen", Werk Aus)
+    OutCfg  out[OUT_COUNT];    // v0.5.0: je Ausgang (NVS "outs", Bytes)
 };
 
 extern RouterConfig  cfg;

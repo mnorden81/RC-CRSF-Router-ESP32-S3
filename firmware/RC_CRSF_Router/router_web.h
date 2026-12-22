@@ -9,6 +9,7 @@
  *   GET  /api/config    Einstellungen als JSON (auch Export/Backup)
  *   POST /api/config    Einstellungen setzen (auch Import/Backup laden)
  *   POST /api/restart   Neustart
+ * /api/config enthaelt seit v0.5.0 auch outEnable und out (Ausgaenge, router_outputs.h).
  * dazu aus RC_Common: /api/otaupdate, /rc_common.js, /api/uartroles,
  * /api/backup/* (Einstellungs-Backups im Flash).
  */

@@ -26,7 +26,7 @@ Teil 4 der Reihe „PiperPilot Firmware im Überblick“: Weboberfläche und Lua
 
 Das ganze System auf dem Tisch: Am ELRS-Empfänger hängt ein [ESP32_ESP-NOW_CRSF-Link](https://github.com/mnorden81/ESP32_ESP-NOW_CRSF-Link) per Kabel. Zwei Multiswitch, ein Sound Mini und ein Multiswitch-Sound S3 empfangen per ESP-NOW-Funk, und alle fünf Geräte erscheinen im ELRS-Lua des Senders. Getestet am 01.12.2026.
 
-## Funktionen (v0.4.4)
+## Funktionen (v0.5.0)
 
 - Weiterleitung Empfänger → Port B/C und zurück, Ketten über mehrere Stufen (RC_Common-Router). Nach unten geht alles außer Anfragen an die eigene Adresse, nach oben alles, zwischen B und C nie.
 - Jeder Port wählbar: Aus / CRSF / S.Port / GPS / Raw / Leck (Leckagesensor ab v0.4.5, siehe [RC-Leckagesensor](https://github.com/mnorden81/RC-Leckagesensor)) (Lua und WebUI), gilt nach Neustart
@@ -38,6 +38,7 @@ Das ganze System auf dem Tisch: Am ELRS-Empfänger hängt ein [ESP32_ESP-NOW_CRS
 - WebUI: Status, Ports, Telemetrie, Funk, WLAN, Backups im Modul, Export/Import, Firmware-Update (OTA)
 - LiPo-Sensoren (S.Port): Physical ID und Zellen-Quelle in Lua und WebUI einstellbar (ab v0.4.3)
 - Werkseinstellung über WebUI, Lua oder BOOT-Taste 10–15 s, mit Rückhol-Kopie (ab v0.4.4, siehe [Werkseinstellung](#werkseinstellung-ab-v044))
+- Wahlweise 8 Ausgänge an den freien Pins (ab v0.5.0, siehe [Ausgänge](#ausgänge-ab-v050)): Schalter, Blinken, Dimmer oder Servo, Werkseinstellung aus
 
 Geplant für später: Geräteliste und Telemetrie-Übersicht über den ganzen Baum (beim RP2350-Router schon vorhanden), Telemetrie-Bremse, Parameter-Browser in der WebUI.
 
@@ -160,12 +161,31 @@ GitHub baut die Firmware bei jeder Änderung automatisch (Workflow „Firmware b
 | Port C | RX 7, TX 8 |
 | Status-LED | GPIO21 |
 | Empfängerspannung | GPIO1 über Teiler 33 kΩ / 10 kΩ |
+| Ausgang 1–8 (ab v0.5.0, wahlweise) | GPIO 2, 3, 4, 9, 10, 11, 12, 13 |
 
 **Fehlersuche Eingang:** Im seriellen Monitor (USB, 115200) steht alle 2 s, wie viele Bytes, gültige Frames und CRC-Fehler an Port A ankommen; dasselbe zeigt die WebUI unter Status. Bytes = 0 heißt: am RX-Pin kommt nichts an (Kabel/Pin). Bytes steigen, aber keine Frames: falsche Baudrate oder Störung.
 
 Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw/Leck) und Baudrate von Port B und C werden im Lua-Menü (Ordner „Ports“) oder in der WebUI eingestellt und gelten nach einem Neustart. S.Port wird extern mit einer Diode (1N4148, Ring zum Sensor) auf eine Leitung gebracht, dazu notwendig ein Widerstand 10 kΩ von der Signalleitung nach GND. Leckagesensor (Grove-Kabel): gelb (Signal) an RX, schwarz an GND, rot nur bei „TX als VCC“ an TX, sonst frei; +5V des Ports nie an den Fühler.
 
 **Anleitung S.Port-Kabel (LiPo-Sensor FLVSS):** Pinbild des S3-Zero, Kabel mit Diode und Widerstand, Einstellung im Lua-Menü: [Anleitung öffnen](https://raw.githack.com/mnorden81/RC-CRSF-Router-ESP32-S3/main/docs/sport-kabel.html) (Datei [`docs/sport-kabel.html`](docs/sport-kabel.html)). Empfohlen ist Port B: TX = GPIO6 an die Anode der 1N4148, RX = GPIO5 direkt an die Signalleitung, 10 kΩ von GPIO5 nach GND.
+
+## Ausgänge (ab v0.5.0)
+
+Wahlweise: Lua-Ordner „Ausgaenge“ bzw. WebUI-Reiter „Ausgänge“ → „Ausgänge“ auf **An**. Ab Werk aus, dann bleiben die Pins Eingänge und der Router arbeitet wie vorher.
+
+| Ausgang | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| GPIO | 2 | 3 | 4 | 9 | 10 | 11 | 12 | 13 |
+
+Je Ausgang einstellbar (im Lua-Menü über „Ausgang Nr“, wie beim Multiswitch):
+
+- **Modus:** Aus, Schalter, Blinken, Dimmer oder Servo (50 Hz)
+- **Schalter, Blinken, Dimmer** folgen nur dem WM-Widget: WM-Schalter 1–8, also die Multiswitch-Befehle des Widgets an die Moduladresse des Routers. Darüber wird ein- und ausgeschaltet, das Blinken an- und abgestellt und der Dimmer per MWprop gedimmt.
+- **Servo** folgt einem RC-Kanal 1–16.
+- **Umkehr**, **Servo min/max** (500–2500 µs, Vorgabe 1000/2000), **Helligkeit** (Schalter, Blinken, Maximum beim Dimmer), **Blinkzeit**
+- **Failsafe** (nach 1 s ohne Kanal-Frame): Halten (läuft mit den letzten Werten weiter), Aus (Servo ohne Puls) oder fester Wert in %. Vor dem ersten Signal sind alle Ausgänge aus.
+
+**Anschluss:** Die Pins liefern nur 3,3 V und wenige mA. Lampen, Relais und Motoren nur über einen Treiber (MOSFET, ULN2803/UDN2981). Servos (z. B. SG90, bis etwa 700 mA beim Anlaufen) bekommen Plus und Minus direkt vom Empfänger bzw. BEC, nicht vom S3-Zero; nur die Signalleitung geht an den Pin. Ein Elko 470 µF an der Servo-Versorgung fängt Spannungseinbrüche ab. GPIO 3 ist ein Strapping-Pin: beim Einschalten nichts anschließen, das ihn fest auf High oder Low zieht.
 
 ## Aufbau des Repos
 
