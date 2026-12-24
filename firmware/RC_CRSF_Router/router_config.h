@@ -27,6 +27,7 @@ static constexpr uint8_t VOLT_CELLS = 2;
 static constexpr uint8_t IN_CABLE      = 0;
 static constexpr uint8_t IN_CABLE_FUNK = 1;
 static constexpr uint8_t IN_FUNK       = 2;
+static constexpr uint8_t IN_WM         = 3;   // v0.5.2: Teilnehmer am ESP-NOW-Master von Wilhelm Meier
 
 struct RouterConfig {
     RcCommonSettings common;   // ssid, pass, ip, devName, moduleAddr, WLAN, role[2], baud[2]

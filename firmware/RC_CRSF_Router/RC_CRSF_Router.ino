@@ -85,9 +85,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 5
-#define FW_PATCH 1
-static const char*   FW_VERSION       = "0.5.1";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 51
+#define FW_PATCH 2
+static const char*   FW_VERSION       = "0.5.2";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 52
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -126,7 +126,7 @@ void routerRequestRestart() { cfgSave(); restartAtMs = millis() + 500; if (!rest
 static bool outFailsafe(unsigned long now) {
     unsigned long t = crsf.getLastRcFrameMs();
     if (t == 0 || now - t > 1000) return true;
-    return cfg.input == IN_FUNK && funk.elrsLink() == 2;
+    return (cfg.input == IN_FUNK || cfg.input == IN_WM) && funk.elrsLink() == 2;
 }
 
 // ======== Lua-Menue ===================================================
@@ -252,9 +252,24 @@ static void luaShowFunkFolder(uint8_t, LuaView& v, char* buf) {
 }
 static void luaViewFunkSet(uint8_t, LuaView& v, char*)  { if (cfg.input == IN_CABLE) v.hidden = true; }
 static void luaViewFunkRate(uint8_t, LuaView& v, char*) { if (cfg.input != IN_CABLE_FUNK) v.hidden = true; }
-static void luaViewFunkBack(uint8_t, LuaView& v, char*) { if (cfg.input != IN_FUNK) v.hidden = true; }
+// v0.5.2: beim WM-Master gilt die Bindephrase statt der Kennung, der Kanal ist nur der Startkanal der Suche
+static void luaViewFunkId(uint8_t, LuaView& v, char*) { if (cfg.input == IN_CABLE || cfg.input == IN_WM) v.hidden = true; }
+static void luaViewFunkCh(uint8_t, LuaView& v, char*) {
+    if (cfg.input == IN_CABLE) v.hidden = true;
+    else if (cfg.input == IN_WM) v.name = "Startkanal (Neustart)";
+}
+static void luaViewFunkBack(uint8_t, LuaView& v, char*) { if (cfg.input != IN_FUNK && cfg.input != IN_WM) v.hidden = true; }
 static void luaViewFunkInfo(uint8_t, LuaView& v, char* buf) {
+    if (!funk.active() && cfg.input == IN_WM && !cfg.funk.uidSet) { v.text = "Bindephrase fehlt (WebUI)"; return; }
     if (!funk.active()) { v.text = "Funk aus"; return; }
+    if (funk.role() == FUNK_WM) {   // v0.5.2
+        if (!funk.wmMasterFound()) { snprintf(buf, LUA_VIEW_BUF, "suche Master, K%u", (unsigned)funk.channel()); v.text = buf; return; }
+        if (funk.wmSlot() == WM_NO_SLOT) { v.text = "melde an..."; return; }
+        snprintf(buf, LUA_VIEW_BUF, "Platz %u K%u %s", (unsigned)funk.wmSlot() + 1, (unsigned)funk.channel(),
+                 funk.wmChannelsValid() ? "ok" : "ELRS weg");
+        v.text = buf;
+        return;
+    }
     if (funk.conflict()) { v.text = "2. Zentrale!"; return; }
     if (!funk.connected()) { v.text = "keine Gegenstelle"; return; }
     snprintf(buf, LUA_VIEW_BUF, "%u Geg., %.1f%% Verl., %d dBm",
@@ -326,9 +341,9 @@ static void buildLuaMenu() {
     m.select(27, 0, "LED Reihenfolge", "RGB (S3-Zero);GRB", luaGetLedRgb, luaSetLedRgb);
     // v0.4.0: Funk (ESP-NOW)
     m.folder(28, 0, "Funk")->view = luaShowFunkFolder;
-    m.select(29, 28, "Eingang (Neustart)", "Kabel;Kabel + Funk (Zentrale);Funk (Teilnehmer)", luaGetInput, luaSetInput);
-    m.u8(30, 28, "Kennung (Neustart)", 1, 255, "", luaGetFunk, luaSetFunk, 0)->view = luaViewFunkSet;
-    m.u8(31, 28, "Kanal (Neustart)", 1, 13, "", luaGetFunk, luaSetFunk, 1)->view = luaViewFunkSet;
+    m.select(29, 28, "Eingang (Neustart)", "Kabel;Kabel + Funk (Zentrale);Funk (Teilnehmer);Funk (WM-Master)", luaGetInput, luaSetInput);
+    m.u8(30, 28, "Kennung (Neustart)", 1, 255, "", luaGetFunk, luaSetFunk, 0)->view = luaViewFunkId;
+    m.u8(31, 28, "Kanal (Neustart)", 1, 13, "", luaGetFunk, luaSetFunk, 1)->view = luaViewFunkCh;
     m.select(32, 28, "Leistung (Neustart)", FUNK_PWR_OPTIONS, luaGetFunk, luaSetFunk, 2)->view = luaViewFunkSet;
     m.select(33, 28, "Kanaele alle (Neustart)", FUNK_RATE_OPTIONS, luaGetFunk, luaSetFunk, 3)->view = luaViewFunkRate;
     m.select(34, 28, "Rueckkanal (Neustart)", "Aus;An", luaGetFunk, luaSetFunk, 4)->view = luaViewFunkBack;
@@ -508,8 +523,10 @@ void setup() {
     statusLed.setRgbOrder(cfg.ledRgb);
 
     // v0.4.0: Eingang Kabel, Kabel + Funk (Zentrale) oder Funk (Teilnehmer)
-    if (cfg.input == IN_FUNK) {
-        funk.begin(FUNK_TEILNEHMER, cfg.funk, cfg.common.devName, ownAddr());
+    if (cfg.input == IN_FUNK || cfg.input == IN_WM) {
+        // v0.5.2: IN_WM = Teilnehmer am ESP-NOW-Master von Wilhelm Meier (Bindephrase im WebUI)
+        if (!funk.begin(cfg.input == IN_WM ? FUNK_WM : FUNK_TEILNEHMER, cfg.funk, cfg.common.devName, ownAddr()))
+            Serial.println("Funk nicht gestartet (WM-Master: Bindephrase im WebUI eintragen)");
         crsf.attach_stream(&funk);   // Port A bleibt frei
     } else {
         crsf.init_crsf(UPLINK_SERIAL, PIN_UPLINK_RX, PIN_UPLINK_TX);

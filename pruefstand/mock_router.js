@@ -7,14 +7,15 @@ PST.register('mock_router', function (variant, ctx) {
   var C = M.get('/api/config');
   var boot = { input: C.input, b: C.portb_role, c: C.portc_role, addr: C.moduleAddr };
   var apActive = true, ledGrb = 0, restart = 0;
-  var IN = ['Kabel', 'Kabel + Funk (Zentrale)', 'Funk (Teilnehmer)'];
+  var IN = ['Kabel', 'Kabel + Funk (Zentrale)', 'Funk (Teilnehmer)', 'Funk (WM-Master)'];
   var ROLES = ['Aus', 'CRSF', 'S.Port', 'GPS', 'Raw', 'Leck'];
   // v0.4.5: Rolle Leck (5) an Port B/C (RX 5 / RX 7, beide ADC), aktiv erst nach Neustart
   var leak = PST.leak({ cfg: C, selected: function () { return C.portb_role === 5 || C.portc_role === 5; },
     active: function () { return boot.b === 5 || boot.c === 5; }, adc: function () { return true; } });
   var common = PST.common({
     name: function () { return C.devName; }, addr: function () { return C.moduleAddr; },
-    funkRole: function () { return boot.input === 1 ? 'Zentrale' : (boot.input === 2 ? 'Teilnehmer' : null); },
+    funkRole: function () { return boot.input === 1 ? 'Zentrale' : (boot.input === 2 ? 'Teilnehmer' : (boot.input === 3 ? 'WM-Teilnehmer' : null)); },
+    funkUid: function () { return C.funk_uid || ''; },   // v0.5.2 WM-Master
     funkCfg: function () { return { id: C.funk_id, ch: C.funk_ch, pwr: C.funk_pwr, rate: C.funk_rate, back: C.funk_back }; },
     backupData: function () { return C; }
   });
@@ -67,6 +68,12 @@ PST.register('mock_router', function (variant, ctx) {
       var d = PST.parseBody(b);
       if (d.pass != null && String(d.pass).length < 8) delete d.pass;   // wie handleConfigPost()
       if (d.leak_test != null) { leak.test(+d.leak_test); delete d.leak_test; }   // v0.4.5
+      if (d.funk_phrase) {   // v0.5.2: im Router MD5 wie ELRS; hier nur fuer das Beispiel
+        var h = 0; for (var i = 0; i < d.funk_phrase.length; i++) h = (h * 31 + d.funk_phrase.charCodeAt(i)) >>> 0;
+        C.funk_uid = d.funk_phrase === 'Meine Bindphrase' ? '8f:34:b8:30:45:7a'
+          : [h >>> 24, (h >>> 16) & 255, (h >>> 8) & 255, h & 255, 0x45, 0x7a].map(function (x) { return ('0' + x.toString(16)).slice(-2); }).join(':');
+        delete d.funk_phrase;
+      }
       M.apply(JSON.stringify(d));
       return PST.json({ ok: true });
     }
@@ -133,11 +140,11 @@ PST.register('mock_router', function (variant, ctx) {
         if (k === 8 && o[7] !== 2) v.hidden = true;
       },
       luaShowOutValue: function (it, v) { if (!C.outEnable) { v.hidden = true; return; } v.text = outVal(outSel, (Date.now() - t0) / 1000); },
-      luaViewFunkInfo: function (it, v) { v.text = boot.input ? '1 Geg., 0.2% Verl., -48 dBm' : 'Funk aus'; }
+      luaViewFunkInfo: function (it, v) { v.text = boot.input === 3 ? 'Platz 1 K1 ok' : (boot.input ? '1 Geg., 0.2% Verl., -48 dBm' : 'Funk aus'); }
     }
   }, PST.funkLua(funkCfg, function () { return C.input; }, function (v) { C.input = v; }));
   delete lua.set.luaSetFunkMode; delete lua.get.luaGetFunkMode;
-  lua.views.luaShowFunkFolder = function (it, v) { v.name = boot.input ? 'Funk (' + (boot.input === 1 ? 'Zentrale' : 'Teilnehmer') + ', verbunden)' : 'Funk (aus)'; };
+  lua.views.luaShowFunkFolder = function (it, v) { v.name = boot.input ? 'Funk (' + ['', 'Zentrale', 'Teilnehmer', 'WM-Teilnehmer'][boot.input] + ', verbunden)' : 'Funk (aus)'; };
   return {
     handle: handle, get: lua.get, set: lua.set, views: lua.views,
     deviceName: function () { return C.devName; },

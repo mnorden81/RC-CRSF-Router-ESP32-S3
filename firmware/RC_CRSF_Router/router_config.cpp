@@ -43,7 +43,7 @@ void cfgSanitize() {
     if (cfg.voltMode > VOLT_CELLS) cfg.voltMode = VOLT_OFF;
     if (cfg.voltCorr < -5) cfg.voltCorr = -5;
     if (cfg.voltCorr > 5)  cfg.voltCorr = 5;
-    if (cfg.input > IN_FUNK) cfg.input = IN_CABLE;
+    if (cfg.input > IN_WM) cfg.input = IN_CABLE;
     for (uint8_t i = 0; i < 2; i++)   // v0.4.3: nur gueltige Poll-Bytes
         if (sportPollToIndex(cfg.sportPollId[i]) >= SPORT_ID_COUNT) cfg.sportPollId[i] = SPORT_POLL_DEFAULT[i];
     cfg.sportSrc = sportSourceClamp(cfg.sportSrc);

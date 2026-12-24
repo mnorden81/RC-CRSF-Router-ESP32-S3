@@ -2,6 +2,15 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.5.2 (RC_Common 1.11.0)
+- **Neu: Teilnehmer am ESP-NOW-Master von Wilhelm Meier (RC_Common 1.11.0, gleicher Stand wie RC-Multiswitch v5.19):** Eingang 3 „Funk (WM-Master)“ (WebUI Reiter Funk; Lua: Funk, Eingang). Port A bleibt frei, die Ausgänge gehen bei „ELRS-Link weg“ in den Failsafe. Ein ELRS-Empfänger mit Wilhelms ELRS-Fork (`-DWMESPNOW`, Protokoll v5) ist selbst der Master und schickt Kanäle, Lua und Schaltbefehle per ESP-NOW direkt an das Modul, ohne Kabel und ohne CRSF-Link. Bis zu 4 Module je Master.
+  - Im WebUI die **ELRS-Bindephrase** wie beim Empfänger eintragen. Das Modul rechnet daraus die Bindungs-UID (MD5 wie ELRS) und speichert nur die UID.
+  - Den WLAN-Kanal des Masters sucht das Modul selbst (Kanal 1 bis 13, Vorgabe beim Master Kanal 1). Solange jemand am WLAN des Moduls hängt, wird nicht gesucht.
+  - Meldet der Master „ELRS-Link weg“ oder kommt 100 ms nichts, gibt das Modul keine Kanäle mehr aus (Failsafe). Funk sendet mit 6 Mbit/s wie Wilhelms Master.
+  - Reiter Funk zeigt Master, Platz (Alias 0xD0 bis 0xD3), RSSI, ELRS-Link und UID. Lua „Verbindung“: „suche Master, K…“ bzw. „Platz 1 K1 ok“.
+- Verlust beim WM-Master aus den Folgenummern der Abfragen gezählt (vorher 100 minus Abfragen pro Sekunde; Wilhelms Master fragt aber etwas seltener als 100-mal ab, die Anzeige war zu hoch). Hardware-Test: bei 20 cm Abstand stabil und ohne Verzögerung, bei 1,5 m nur −81 dBm (WLAN-Antenne des Empfängers).
+- Unser eigener Funk (Zentrale/Teilnehmer) bleibt unverändert. **Pilot, noch nicht auf Hardware getestet.**
+
 ## v0.5.1 (RC_Common 1.10.2)
 - **WLAN bleibt am Windows-Laptop verbunden (RC_Common 1.10.2):** Das Modul meldet sich beim Verbinden nicht mehr als Router (DHCP ohne Gateway und DNS). Vorher trug Windows 10/11 das Modul als Weg ins Internet ein und trennte nach einigen Minuten, erst Neuverbinden half.
 - **Kein langer Hänger mehr, wenn ein Gerät aus dem WLAN fällt:** Die Hauptseite wird mit 3 s Zeitlimit gesendet (vorher bis zu 17 s Stillstand, `errno 11` im Log).

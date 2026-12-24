@@ -71,10 +71,12 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
 </section>
 <section id="t-funk" hidden>
  <div class="card"><h2>Funk (ESP-NOW)</h2>
-  <label>Eingang <select id="fin"><option value="0">Kabel (Port A)</option><option value="1">Kabel + Funk senden (Zentrale)</option><option value="2">Funk (Teilnehmer)</option></select></label>
+  <label>Eingang <select id="fin"><option value="0">Kabel (Port A)</option><option value="1">Kabel + Funk senden (Zentrale)</option><option value="2">Funk (Teilnehmer)</option><option value="3">Funk (WM-Master, ESP-NOW v5)</option></select></label>
   <div id="fset">
-  <label>Fahrzeug-Kennung <input id="fid" type="number" min="1" max="255" style="width:80px"></label>
-  <label>Funkkanal <select id="fch"></select></label>
+  <label id="frow-phrase">ELRS-Bindephrase <input id="fphrase" type="text" maxlength="100" placeholder="wie beim Empfänger" autocomplete="off"> <button id="savePhrase" type="button">Übernehmen</button></label>
+  <label id="frow-uid">Bindungs-UID <span class="mono" id="fuid">-</span></label>
+  <label id="frow-id">Fahrzeug-Kennung <input id="fid" type="number" min="1" max="255" style="width:80px"></label>
+  <label><span id="flbl-ch">Funkkanal</span> <select id="fch"></select></label>
   <label>Sendeleistung <select id="fpwr"><option value="2">2 dBm</option><option value="5">5 dBm</option><option value="8">8 dBm</option><option value="11">11 dBm</option><option value="15">15 dBm</option><option value="20">20 dBm</option></select></label>
   <label id="frow-rate">Kanäle alle <select id="frate"><option value="0">jedes Frame</option><option value="5">5 ms</option><option value="10">10 ms</option><option value="20">20 ms</option><option value="50">50 ms</option></select></label>
   <label id="frow-back">Rückkanal <select id="fback"><option value="1">An (Lua, Telemetrie)</option><option value="0">Aus (nur empfangen)</option></select></label>
@@ -134,13 +136,17 @@ document.querySelectorAll('#nav button').forEach(function(b){b.onclick=function(
 function kv(el,rows){$(el).innerHTML=rows.map(function(r){return '<span>'+r[0]+'</span><span>'+r[1]+'</span>';}).join('');}
 function hex(a){return '0x'+(0xC0+(+a)).toString(16).toUpperCase();}
 (function(){var o='';for(var c=1;c<=13;c++)o+='<option value="'+c+'">Kanal '+c+([1,6,11].indexOf(c)>=0?' (empfohlen)':'')+'</option>';$('fch').innerHTML=o;})();
-function funkRows(){var i=+$('fin').value;$('fset').hidden=i===0;$('frow-rate').hidden=i!==1;$('frow-back').hidden=i!==2;
+function funkRows(){var i=+$('fin').value;$('fset').hidden=i===0;$('frow-rate').hidden=i!==1;$('frow-back').hidden=i!==2&&i!==3;
+  $('frow-id').hidden=i===3;$('frow-phrase').hidden=i!==3;$('frow-uid').hidden=i!==3;$('flbl-ch').textContent=i===3?'Startkanal (Suche)':'Funkkanal';
   $('fhelp').textContent=i===1?'Zentrale: CRSF vom Empfänger an Port A geht zusätzlich in den Funk. Pro Fahrzeug genau eine Zentrale.'
+   :i===3?'WM-Master: Der ELRS-Empfänger mit Wilhelm Meiers ESP-NOW-Master (ELRS-Fork, Protokoll v5) schickt CRSF direkt per Funk, Port A bleibt frei. Bindephrase wie beim Empfänger eintragen, den Kanal sucht der Router selbst (Vorgabe beim Master: Kanal 1). Bis zu 4 Module je Master.'
    :i===2?'Teilnehmer: CRSF kommt nur aus dem Funk, Port A bleibt frei. Kennung und Kanal wie bei der Zentrale.':'Kein Funk. Gilt nach einem Neustart.';}
 $('fin').onchange=funkRows;
 $('saveFunk').onclick=function(){var id=Math.max(1,Math.min(255,parseInt($('fid').value)||1));$('fid').value=id;
   post('/api/config',{input:+$('fin').value,funk_id:id,funk_ch:+$('fch').value,funk_pwr:+$('fpwr').value,funk_rate:+$('frate').value,funk_back:$('fback').value==='1'})
   .then(function(r){msg('fmsg',r,'Gespeichert. Gilt nach dem Neustart.');});};
+$('savePhrase').onclick=function(){var ph=$('fphrase').value;if(!ph.trim()){alert('Bitte die Bindephrase eintragen.');return;}
+  post('/api/config',{funk_phrase:ph}).then(function(r){$('fphrase').value='';msg('fmsg',r,'Bindephrase übernommen. Gilt nach dem Neustart.');loadCfg();});};
 $('rst2').onclick=function(){post('/api/restart').then(function(){$('fmsg').textContent='Router startet neu …';});};
 $('freset').onclick=function(){post('/api/funk/reset').then(funkPoll);};
 function amp(loss,rssi,ok){return !ok?'r':(loss<1&&rssi>-75)?'g':(loss<=5&&rssi>=-85)?'y':'r';}
@@ -155,6 +161,10 @@ function funkPoll(){if($('t-funk').hidden)return;fetch('/api/funk').then(functio
    ['Nicht zugestellt (gesamt)',o.noack],['Warteschlange voll (gesamt)',o.qfull]]);
   var w=[];if(f.conflict)w.push('Zweite Zentrale mit derselben Kennung im Funk. Pro Fahrzeug nur eine Zentrale.');
   if(f.dup_addr)w.push('Eine Gegenstelle hat dieselbe CRSF-Adresse ('+f.addr+'). Moduladresse ändern.');
+  if(f.wm){if(!f.wm.uid)w.push('Keine Bindephrase eingestellt.');
+   else if(!f.wm.found)w.push('Suche den WM-Master (UID '+f.wm.uid+'), gerade Kanal '+f.ch+(f.wm.scan?'':' (Suche pausiert, solange ein Gerät am WLAN des Routers hängt)')+'.');
+   else if(f.wm.slot<0)w.push('Master gefunden, Anmeldung läuft ('+f.wm.joins+' Anmeldungen gesendet, '+f.wm.missed+' Sendefenster verpasst, RSSI '+f.rssi+' dBm).');
+   else if(!f.wm.valid)w.push('Master meldet: ELRS-Link weg. Ausgänge im Failsafe.');}
   if(!f.connected&&!Z)w.push('Failsafe: seit '+(f.lost_ms/1000).toFixed(1).replace('.',',')+' s nichts von der Zentrale.');
   $('fwarn').innerHTML=w.join('<br>');
   $('fpt').textContent='Gegenstellen ('+f.peers.length+')';
@@ -171,7 +181,7 @@ function loadCfg(){fetch('/api/config').then(function(r){return r.json();}).then
   rcFillSportId($('sp0'),c.sportId0);rcFillSportId($('sp1'),c.sportId1);rcFillSelect($('spsrc'),RC_SPORT_SRC,c.sportSrc);rcLeakFill($('lkrow'),c);spRow();
   $('madr').value=c.moduleAddr;$('vmode').value=c.voltMode;$('vcorr').value=c.voltCorr;$('tsend').value=c.tempSend?1:0;
   $('ssid').value=c.ssid;$('ip').value=c.ip;$('dnam').value=c.devName;$('wauto').value=c.wifiAuto?1:0;$('wtmo').value=c.wifiTimeout;$('walw').value=c.wifiAlways?1:0;
-  outFill(c);$('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;funkRows();});}
+  outFill(c);$('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;$('fuid').textContent=c.funk_uid||'keine (Bindephrase eintragen)';funkRows();});}
 // v0.5.0: Ausgaenge, "out" = 8 x "Modus,Nr,Umkehr,Min,Max,Hell,Blink,FS,FS-Wert" (Nr: Servo RC-Kanal, sonst WM-Schalter) (Servo min/max x10 us, Blink x10 ms)
 var OPIN=[2,3,4,9,10,11,12,13],OMODE=['Aus','Schalter','Blinken','Dimmer','Servo'],OFS=['Halten','Aus','Wert'],OV=[];
 function osel(id,opts,v){return '<select id="'+id+'">'+opts.map(function(t,i){return '<option value="'+i+'"'+(i==v?' selected':'')+'>'+t+'</option>';}).join('')+'</select>';}
@@ -218,7 +228,7 @@ function poll(){fetch('/api/status').then(function(r){return r.json();}).then(fu
   kv('st',[['RC-Signal',s.rc?'<b class="ok">OK</b>':'<b class="bad">kein Signal</b>'],['Link-Qualität',s.lq+' %'],['Eingang (Port A)',s.rxBytes+' Bytes · '+s.rxFrames+' Frames · '+s.rxCrc+' CRC-Fehler'],
     ['Status-LED',s.ledText],['Moduladresse','WM '+s.moduleAddr+' · '+hex(s.moduleAddr)],
     ['Adresskonflikt',s.dupAddr?'<b class="bad">ja, ein Gerät '+(s.dupPorts&4?'im Funk':'an Port '+(s.dupPorts==3?'B und C':s.dupPorts==2?'C':'B'))+' hat dieselbe Adresse</b>':'nein'],
-    ['Eingang',['Kabel (Port A)','Kabel + Funk (Zentrale)','Funk (Teilnehmer)'][s.input||0]+(s.funk?' · '+(s.funk.connected?'<span class="ok">verbunden, '+s.funk.peers+' Gegenstelle(n)</span>':'<span class="bad">keine Funk-Verbindung</span>'):'')],
+    ['Eingang',['Kabel (Port A)','Kabel + Funk (Zentrale)','Funk (Teilnehmer)','Funk (WM-Master)'][s.input||0]+(s.funk?' · '+(s.funk.connected?'<span class="ok">verbunden, '+s.funk.peers+' Gegenstelle(n)</span>':'<span class="bad">keine Funk-Verbindung</span>'):'')],
     ['Empfängerspannung',s.volt.toFixed(2)+' V'],['Temperatur',s.temp.toFixed(1)+' °C'],['Laufzeit',Math.floor(s.uptime/60)+' min']]);
   kv('fw',[['Frames runter',s.fwdDown],['Frames hoch',s.fwdUp],['Verworfen',s.dropped],['CRC-Fehler von unten',s.crcDown]]);
   kv('pact',s.ports.map(function(p){return [p.name,rcRoleName(p.role)+(p.role?' · '+rcBaudName(p.baud):'')+(p.duplicate?' <span class="warn">(Rolle schon auf Port B)</span>':'')];}));
