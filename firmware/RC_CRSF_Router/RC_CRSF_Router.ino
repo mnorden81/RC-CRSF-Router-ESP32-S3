@@ -86,7 +86,7 @@
 #define FW_MAJOR 0
 #define FW_MINOR 5
 #define FW_PATCH 2
-static const char*   FW_VERSION       = "0.5.2";
+static const char*   FW_VERSION       = "0.5.3";
 static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 52
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 

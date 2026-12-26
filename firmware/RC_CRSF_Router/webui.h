@@ -71,7 +71,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
 </section>
 <section id="t-funk" hidden>
  <div class="card"><h2>Funk (ESP-NOW)</h2>
-  <label>Eingang <select id="fin"><option value="0">Kabel (Port A)</option><option value="1">Kabel + Funk senden (Zentrale)</option><option value="2">Funk (Teilnehmer)</option><option value="3">Funk (WM-Master, ESP-NOW v5)</option></select></label>
+  <label>Eingang <select id="fin"><option value="0">Kabel (Port A)</option><option value="1">Kabel + Funk senden (Zentrale)</option><option value="2">Funk (Teilnehmer)</option><option value="3">Funk (WM-Master, ESP-NOW v5/v6)</option></select></label>
   <div id="fset">
   <label id="frow-phrase">ELRS-Bindephrase <input id="fphrase" type="text" maxlength="100" placeholder="wie beim Empfänger" autocomplete="off"> <button id="savePhrase" type="button">Übernehmen</button></label>
   <label id="frow-uid">Bindungs-UID <span class="mono" id="fuid">-</span></label>
@@ -139,7 +139,7 @@ function hex(a){return '0x'+(0xC0+(+a)).toString(16).toUpperCase();}
 function funkRows(){var i=+$('fin').value;$('fset').hidden=i===0;$('frow-rate').hidden=i!==1;$('frow-back').hidden=i!==2&&i!==3;
   $('frow-id').hidden=i===3;$('frow-phrase').hidden=i!==3;$('frow-uid').hidden=i!==3;$('flbl-ch').textContent=i===3?'Startkanal (Suche)':'Funkkanal';
   $('fhelp').textContent=i===1?'Zentrale: CRSF vom Empfänger an Port A geht zusätzlich in den Funk. Pro Fahrzeug genau eine Zentrale.'
-   :i===3?'WM-Master: Der ELRS-Empfänger mit Wilhelm Meiers ESP-NOW-Master (ELRS-Fork, Protokoll v5) schickt CRSF direkt per Funk, Port A bleibt frei. Bindephrase wie beim Empfänger eintragen, den Kanal sucht der Router selbst (Vorgabe beim Master: Kanal 1). Bis zu 4 Module je Master.'
+   :i===3?'WM-Master: Der ELRS-Empfänger mit Wilhelm Meiers ESP-NOW-Master (ELRS-Fork, Protokoll v5/v6) schickt CRSF direkt per Funk, Port A bleibt frei. Bindephrase wie beim Empfänger eintragen, den Kanal sucht der Router selbst (Vorgabe beim Master: Kanal 1). Bis zu 4 Module je Master.'
    :i===2?'Teilnehmer: CRSF kommt nur aus dem Funk, Port A bleibt frei. Kennung und Kanal wie bei der Zentrale.':'Kein Funk. Gilt nach einem Neustart.';}
 $('fin').onchange=funkRows;
 $('saveFunk').onclick=function(){var id=Math.max(1,Math.min(255,parseInt($('fid').value)||1));$('fid').value=id;
