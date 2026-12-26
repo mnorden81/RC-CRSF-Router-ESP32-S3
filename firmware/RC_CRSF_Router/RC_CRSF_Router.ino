@@ -87,9 +87,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 5
-#define FW_PATCH 4
-static const char*   FW_VERSION       = "0.5.4";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 54
+#define FW_PATCH 5
+static const char*   FW_VERSION       = "0.5.5";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 55
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -262,7 +262,7 @@ static void luaViewFunkRate(uint8_t, LuaView& v, char*) { if (cfg.input != IN_CA
 // v0.5.2: beim WM-Master gilt die Bindephrase statt der Kennung, der Kanal ist nur der Startkanal der Suche
 static void luaViewFunkId(uint8_t, LuaView& v, char*) {
     if (cfg.input == IN_CABLE || cfg.input == IN_WM) v.hidden = true;
-    else if (cfg.funk.uidSet) v.name = "Kennung (Phrase gilt)";   // v0.5.3: Bindephrase statt Kennung
+    else if (cfg.funk.ownUidSet) v.name = "Kennung (Phrase gilt)";   // v0.5.3: Bindephrase statt Kennung
 }
 static void luaViewFunkCh(uint8_t, LuaView& v, char*) {
     if (cfg.input == IN_CABLE) v.hidden = true;
@@ -542,7 +542,11 @@ void setup() {
     statusLed.setRgbOrder(cfg.ledRgb);
 
     // v0.4.0: Eingang Kabel, Kabel + Funk (Zentrale) oder Funk (Teilnehmer)
-    if (cfg.input == IN_FUNK || cfg.input == IN_WM) {
+    // v0.5.5: WM-Master ohne Bindephrase -> kein Funk (spart ~47 KB), Eingang
+    // ueber das Kabel (Port A), damit Lua und WebUI erreichbar bleiben
+    const bool wmOhnePhrase = (cfg.input == IN_WM && !cfg.funk.uidSet);
+    if (wmOhnePhrase) Serial.println("WM-Master ohne Bindephrase: Funk aus, CRSF ueber Kabel (Bindephrase im WebUI eintragen)");
+    if (cfg.input == IN_FUNK || (cfg.input == IN_WM && !wmOhnePhrase)) {
         // v0.5.2: IN_WM = Teilnehmer am ESP-NOW-Master von Wilhelm Meier (Bindephrase im WebUI)
         if (!funk.begin(cfg.input == IN_WM ? FUNK_WM : FUNK_TEILNEHMER, cfg.funk, cfg.common.devName, ownAddr()))
             Serial.println("Funk nicht gestartet (WM-Master: Bindephrase im WebUI eintragen)");

@@ -51,7 +51,7 @@ static String configJson() {
     j += ",\"funk_id\":" + String(cfg.funk.id) + ",\"funk_ch\":" + String(cfg.funk.ch);
     j += ",\"funk_pwr\":" + String(cfg.funk.pwr) + ",\"funk_rate\":" + String(cfg.funk.rateMs);
     j += ",\"funk_back\":" + String(cfg.funk.back ? "true" : "false");
-    { char u[18]; funkUidText(cfg.funk, u); j += ",\"funk_uid\":\"" + String(u) + "\""; }   // v0.5.2
+    { char u[18]; funkUidText(cfg.funk, u, cfg.input == IN_WM); j += ",\"funk_uid\":\"" + String(u) + "\""; }   // v0.5.2
     j += ",\"outEnable\":" + String(cfg.outEnable ? "true" : "false");   // v0.5.0: Ausgaenge
     j += ",\"out\":\"" + outCfgString(cfg.out) + "\"";
     j += "}";
@@ -95,10 +95,10 @@ static void handleConfigPost() {
     if (webJsonInt(b, "funk_rate", i))   cfg.funk.rateMs = (uint8_t)constrain(i, 0, 50);
     if (webJsonBool(b, "funk_back", f))  cfg.funk.back = f;
     if (webJsonString(b, "funk_phrase", t) && t.length()) {   // v0.5.2: Bindephrase -> UID (wie ELRS), nur die UID wird gespeichert
-        wmUidFromPhrase(t.c_str(), cfg.funk.uid); cfg.funk.uidSet = true;
+        uint8_t u[6]; wmUidFromPhrase(t.c_str(), u); funkSetPhraseUid(cfg.funk, cfg.input == IN_WM, u);   // RC_Common 1.12.2: WM getrennt
     }
     if (webJsonBool(b, "funk_phrase_clear", f) && f) {   // v0.5.3: Bindephrase loeschen -> wieder Kennung
-        memset(cfg.funk.uid, 0, 6); cfg.funk.uidSet = false;
+        funkSetPhraseUid(cfg.funk, cfg.input == IN_WM, nullptr);
     }
     if (webJsonBool(b, "outEnable", f))  cfg.outEnable = f;   // v0.5.0: Ausgaenge
     if (webJsonString(b, "out", t) && !outCfgFromString(t, cfg.out)) { sendError("bad_data"); return; }
