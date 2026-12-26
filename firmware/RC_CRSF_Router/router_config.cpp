@@ -32,7 +32,8 @@ void cfgDefaults() {
     cfg.ledRgb         = true;     // S3-Zero: Rot und Gruen sind gegenueber WS2812 vertauscht
     cfg.input          = IN_CABLE;
     cfg.funk           = FunkConfig();
-    cfg.leak           = LEAK_DEFAULT;   // v0.4.5
+    cfg.leak[0]        = LEAK_DEFAULT;   // v0.4.5; v0.5.4: Port B Telemetrie-ID 5
+    cfg.leak[1]        = LEAK_DEFAULT2;  // v0.5.4: Port C Telemetrie-ID 6
     cfg.outEnable      = false;          // v0.5.0: Router wie bisher, bis man die Ausgaenge einschaltet
     outDefaults(cfg.out);
 }
@@ -65,7 +66,20 @@ void cfgLoad() {
     cfg.ledRgb         = p.getInt("ledrgb", cfg.ledRgb ? 1 : 0) != 0;
     cfg.input          = (uint8_t)p.getInt("input", cfg.input);
     funkConfigLoad(p, cfg.funk);
-    leakNvsLoad(p, cfg.leak);   // v0.4.5: Leckagesensor
+    // v0.4.5: Leckagesensor; v0.5.4: je Port einer (RC_Common 1.13.0)
+    bool leakOld = leakNvsHasSlot(p, 0) && !leakNvsHasSlot(p, 1);
+    leakNvsLoad(p, cfg.leak[0], 0);
+    leakNvsLoad(p, cfg.leak[1], 1);
+    if (leakOld) {
+        // Update von einer Version mit einem Fuehler: die alten Einstellungen
+        // gehoeren zu dem Port, der Leck hatte (bisher meist Port C). Der
+        // andere Port bekommt eine Kopie mit der naechsten Telemetrie-ID.
+        LeakConfig old = cfg.leak[0], other = old;
+        other.teleId = old.teleId < 31 ? old.teleId + 1 : 30;
+        bool onC = cfg.common.role[1] == UROLE_LECK && cfg.common.role[0] != UROLE_LECK;
+        cfg.leak[onC ? 1 : 0] = old;
+        cfg.leak[onC ? 0 : 1] = other;
+    }
     cfg.outEnable      = p.getInt("outen", 0) != 0;   // v0.5.0
     if (p.getBytesLength("outs") == sizeof(cfg.out)) p.getBytes("outs", cfg.out, sizeof(cfg.out));
     p.end();
@@ -86,7 +100,8 @@ void cfgSave() {
     p.putInt("ledrgb", cfg.ledRgb ? 1 : 0);
     p.putInt("input", cfg.input);
     funkConfigSave(p, cfg.funk);
-    leakNvsSave(p, cfg.leak);   // v0.4.5: Leckagesensor
+    leakNvsSave(p, cfg.leak[0], 0);   // v0.4.5: Leckagesensor Port B
+    leakNvsSave(p, cfg.leak[1], 1);   // v0.5.4: Leckagesensor Port C
     p.putInt("outen", cfg.outEnable ? 1 : 0);   // v0.5.0
     p.putBytes("outs", cfg.out, sizeof(cfg.out));
     p.end();

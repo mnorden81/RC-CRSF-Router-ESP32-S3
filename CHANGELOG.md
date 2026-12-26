@@ -2,6 +2,14 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.5.4 (RC_Common 1.13.0)
+- **Zwei Leckagesensoren getrennt (RC_Common 1.13.0):** Die Rolle „Leck“ geht jetzt an Port B und Port C gleichzeitig, je Port ein Fühler. Jeder Fühler hat eigene Einstellungen (Versorgung, Alarm nach, Schwelle) und eine eigene Telemetrie-ID, ab Werk Port B = 5 und Port C = 6. Am Sender erscheinen zwei Temp-Sensoren, die man z. B. „Leck vorn“ und „Leck hinten“ nennen kann. Vorher wurde ein zweiter Port mit „Leck“ abgeschaltet.
+  - Lua (Ordner Ports): „Leck B …“ (Felder 43–48, wie bisher) und neu „Leck C …“ (Felder 62–67), jeweils nur sichtbar, wenn der Port die Rolle Leck hat.
+  - WebUI Reiter Ports: je Port ein eigener Block „Leck Port B“ / „Leck Port C“ mit Status und „Alarm testen“; Übersicht zeigt beide Fühler.
+  - Update von v0.5.3: Die bisherigen Leck-Einstellungen bleiben bei dem Port, der schon „Leck“ hat (bisher meist Port C, Telemetrie-ID bleibt). Der andere Port bekommt eine Kopie mit der nächsten Telemetrie-ID (z. B. 6).
+  - Die beiden Fühler messen um 0,5 s versetzt. Host-Test `test_leak_lua_two_slots`.
+- Noch nicht auf Hardware getestet.
+
 ## v0.5.3 (RC_Common 1.12.0)
 - **Eigener Funk optional mit Bindephrase (RC_Common 1.12.0):** Bei Zentrale und Teilnehmer kann jetzt statt der Fahrzeug-Kennung eine Bindephrase gelten (WebUI Funk, Feld „ELRS-Bindephrase“, „Löschen“ = wieder Kennung). Das Modul rechnet daraus die 6-Byte-UID (MD5 wie ELRS, dieselbe wie für den WM-Master) und sendet Paketkopf Version 2; es spricht dann nur mit Teilen mit derselben Phrase. Ohne Phrase bleibt alles wie bisher. Alle Teile eines Fahrzeugs gleich einstellen, auch den CRSF-Link (ab v0.6.0). Im Lua heißt die Kennung dann „Kennung (Phrase gilt)“. Host-Test `test_hdr_v2`.
 - **WM-Master: auch Protokoll v6 (RC_Common 1.11.1):** Wilhelm Meier hat seinen ESP-NOW-Master am 25.12.2026 auf Protokoll v6 umgestellt (nicht kompatibel mit v5). Das Modul versteht jetzt v5 und v6 und antwortet in der Version des Masters, alte HR8E-Builds (v5) laufen weiter. Bei v6 hat der Master 3 Plätze für Module (0xD0 bis 0xD2), Platz 4 ist für seine PC-Bridge reserviert; Suchen „nur Steuer-Slaves“ und Abfragen an diesen Platz ignoriert das Modul. Host-Test `test_v6`, noch nicht mit einem v6-Master auf Hardware getestet.

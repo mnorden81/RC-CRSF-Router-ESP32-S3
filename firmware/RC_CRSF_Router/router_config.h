@@ -39,7 +39,7 @@ struct RouterConfig {
     bool    ledRgb;            // LED-Farbreihenfolge: true = RGB (S3-Zero), false = GRB (WS2812-Standard)
     uint8_t input;             // IN_* (v0.4.0, NVS "input")
     FunkConfig funk;           // Funk (v0.4.0, NVS fkid/fkch/fkpwr/fkrate/fkback)
-    LeakConfig leak;           // v0.4.5: Leckagesensor (Rolle Leck), NVS lkmode/lksec/lktid/lkthr
+    LeakConfig leak[2];        // v0.4.5: Leckagesensor (Rolle Leck); v0.5.4: [0] Port B (NVS lk*), [1] Port C (NVS lk2*)
     bool    outEnable;         // v0.5.0: Ausgaenge an GPIO 2-13 benutzen (NVS "outen", Werk Aus)
     OutCfg  out[OUT_COUNT];    // v0.5.0: je Ausgang (NVS "outs", Bytes)
 };

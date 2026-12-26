@@ -318,24 +318,30 @@ PST.soundCore = function (o) {
 // und Zustand "leak" fuer die Statusantwort. o: { cfg: {leak_mode, leak_sec,
 // leak_tid, leak_thr}, selected(): ein Port hat die Rolle Leck, active():
 // Sensor laeuft (Rolle beim Start), adc(): RX-Pin mit ADC }
+// RC_Common 1.13.0: o.slots = [ {cfg, selected, active, adc}, ... ] fuer
+// zwei Fuehler (Platz 1: Schluessel leak2_*, Lua-Arg = Platz * 8 + Feld).
+// status(platz), test(v, platz).
 PST.leak = function (o) {
-  var testUntil = 0, K = ['leak_mode', 'leak_sec', 'leak_tid', null, 'leak_thr'];
-  function test() { return Date.now() < testUntil; }
-  function status() {
-    if (!o.active()) return undefined;
-    var wet = Math.floor(Date.now() / 10000) % 2 === 1, mv = wet ? 1100 : 3150;
-    var al = wet || test();
-    return { state: test() ? 'TEST-ALARM' : wet ? 'LECK-ALARM' : 'trocken', alarm: al, wet: wet, mv: o.adc() ? mv : -1, wet_count: wet ? 5 : 0, alarms: 1 };
+  var slots = o.slots || [o], testUntil = [0, 0];
+  function pre(n) { return n ? 'leak2_' : 'leak_'; }
+  function key(n, i) { return [pre(n) + 'mode', pre(n) + 'sec', pre(n) + 'tid', null, pre(n) + 'thr'][i]; }
+  function test(n) { return Date.now() < testUntil[n || 0]; }
+  function status(n) {
+    n = n || 0; var sl = slots[n];
+    if (!sl || !sl.active()) return undefined;
+    var wet = Math.floor(Date.now() / 10000 + n) % 2 === 1, mv = wet ? 1100 : 3150;
+    var al = wet || test(n);
+    return { state: test(n) ? 'TEST-ALARM' : wet ? 'LECK-ALARM' : 'trocken', alarm: al, wet: wet, mv: sl.adc() ? mv : -1, wet_count: wet ? 5 : 0, alarms: 1 };
   }
   return {
     status: status,
-    test: function (v) { testUntil = v ? Date.now() + 10000 : 0; },
+    test: function (v, n) { testUntil[n || 0] = v ? Date.now() + 10000 : 0; },
     lua: {
-      get: { luaLeakGet: function (i) { return i === 3 ? (test() ? 1 : 0) : o.cfg[K[i]]; } },
-      set: { luaLeakSet: function (i, v) { if (i === 3) { testUntil = v ? Date.now() + 10000 : 0; return; } o.cfg[K[i]] = v; } },
+      get: { luaLeakGet: function (a) { var n = a >> 3, i = a & 7; return i === 3 ? (test(n) ? 1 : 0) : slots[n].cfg[key(n, i)]; } },
+      set: { luaLeakSet: function (a, v) { var n = a >> 3, i = a & 7; if (i === 3) { testUntil[n] = v ? Date.now() + 10000 : 0; return; } slots[n].cfg[key(n, i)] = v; } },
       views: {
-        luaLeakView: function (it, v) { if (!o.selected()) v.hidden = true; },
-        luaLeakViewState: function (it, v) { if (!o.selected()) v.hidden = true; var s = status(); v.text = s ? s.state : 'nach Neustart aktiv'; }
+        luaLeakView: function (it, v) { if (!slots[it.arg >> 3].selected()) v.hidden = true; },
+        luaLeakViewState: function (it, v) { var n = it.arg >> 3; if (!slots[n].selected()) v.hidden = true; var s = status(n); v.text = s ? s.state : 'nach Neustart aktiv'; }
       }
     }
   };
