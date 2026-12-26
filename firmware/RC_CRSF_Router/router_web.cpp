@@ -92,6 +92,9 @@ static void handleConfigPost() {
     if (webJsonString(b, "funk_phrase", t) && t.length()) {   // v0.5.2: Bindephrase -> UID (wie ELRS), nur die UID wird gespeichert
         wmUidFromPhrase(t.c_str(), cfg.funk.uid); cfg.funk.uidSet = true;
     }
+    if (webJsonBool(b, "funk_phrase_clear", f) && f) {   // v0.5.3: Bindephrase loeschen -> wieder Kennung
+        memset(cfg.funk.uid, 0, 6); cfg.funk.uidSet = false;
+    }
     if (webJsonBool(b, "outEnable", f))  cfg.outEnable = f;   // v0.5.0: Ausgaenge
     if (webJsonString(b, "out", t) && !outCfgFromString(t, cfg.out)) { sendError("bad_data"); return; }
     leakConfigApply(b, cfg.leak);        // v0.4.5: Leckagesensor, leak_test = 10 s Test-Alarm
