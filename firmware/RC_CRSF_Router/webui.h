@@ -142,7 +142,7 @@ function funkRows(){var i=+$('fin').value;$('fset').hidden=i===0;$('frow-rate').
   $('fhelp').textContent=i===1?'Zentrale: CRSF vom Empfänger an Port A geht zusätzlich in den Funk. Pro Fahrzeug genau eine Zentrale.'
    :i===3?'WM-Master: Der ELRS-Empfänger mit Wilhelm Meiers ESP-NOW-Master (ELRS-Fork, Protokoll v5/v6) schickt CRSF direkt per Funk, Port A bleibt frei. Bindephrase wie beim Empfänger eintragen, den Kanal sucht der Router selbst (Vorgabe beim Master: Kanal 1). Bis zu 4 Module je Master.'
    :i===2?'Teilnehmer: CRSF kommt nur aus dem Funk, Port A bleibt frei. Kennung und Kanal wie bei der Zentrale.':'Kein Funk. Gilt nach einem Neustart.';
-  if(i===1||i===2)$('fhelp').textContent+=' Optional: Mit Bindephrase (z. B. dieselbe wie bei ELRS) zählt statt der Kennung die UID daraus; dann bei allen Teilen dieselbe Phrase eintragen, auch am CRSF-Link.';}
+  if(i===1||i===2)$('fhelp').textContent+=' Optional: Mit Bindephrase (z. B. dieselbe wie bei ELRS) zählt statt der Kennung die UID daraus; dann bei allen Teilen dieselbe Phrase eintragen, auch am CRSF-Link. Diese Phrase ist getrennt von der WM-Master-Phrase.';}
 $('fin').onchange=funkRows;
 $('saveFunk').onclick=function(){var id=Math.max(1,Math.min(255,parseInt($('fid').value)||1));$('fid').value=id;
   post('/api/config',{input:+$('fin').value,funk_id:id,funk_ch:+$('fch').value,funk_pwr:+$('fpwr').value,funk_rate:+$('frate').value,funk_back:$('fback').value==='1'})
@@ -165,7 +165,7 @@ function funkPoll(){if($('t-funk').hidden)return;fetch('/api/funk').then(functio
   var w=[];if(f.conflict)w.push('Zweite Zentrale mit derselben Kennung im Funk. Pro Fahrzeug nur eine Zentrale.');
   if(f.dup_addr)w.push('Eine Gegenstelle hat dieselbe CRSF-Adresse ('+f.addr+'). Moduladresse ändern.');
   if(f.wm){if(!f.wm.uid)w.push('Keine Bindephrase eingestellt.');
-   else if(!f.wm.found)w.push('Suche den WM-Master (UID '+f.wm.uid+'), gerade Kanal '+f.ch+(f.wm.scan?'':' (Suche pausiert, solange ein Gerät am WLAN des Routers hängt)')+'.');
+   else if(!f.wm.found)w.push('Suche den WM-Master (UID '+f.wm.uid+'), gerade Kanal '+f.ch+(f.wm.scan?'':' (keine Suche, solange das WLAN an ist: Startkanal muss zum Master passen)')+'.');
    else if(f.wm.slot<0)w.push('Master gefunden, Anmeldung läuft ('+f.wm.joins+' Anmeldungen gesendet, '+f.wm.missed+' Sendefenster verpasst, RSSI '+f.rssi+' dBm).');
    else if(!f.wm.valid)w.push('Master meldet: ELRS-Link weg. Ausgänge im Failsafe.');}
   if(!f.connected&&!Z)w.push('Failsafe: seit '+(f.lost_ms/1000).toFixed(1).replace('.',',')+' s nichts von der Zentrale.');
@@ -184,7 +184,7 @@ function loadCfg(){fetch('/api/config').then(function(r){return r.json();}).then
   rcFillSportId($('sp0'),c.sportId0);rcFillSportId($('sp1'),c.sportId1);rcFillSelect($('spsrc'),RC_SPORT_SRC,c.sportSrc);rcLeakFill($('lkrow'),c);rcLeakFill($('lkrow2'),c);spRow();
   $('madr').value=c.moduleAddr;$('vmode').value=c.voltMode;$('vcorr').value=c.voltCorr;$('tsend').value=c.tempSend?1:0;
   $('ssid').value=c.ssid;$('ip').value=c.ip;$('dnam').value=c.devName;$('wauto').value=c.wifiAuto?1:0;$('wtmo').value=c.wifiTimeout;$('walw').value=c.wifiAlways?1:0;
-  outFill(c);$('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;$('fuid').textContent=c.funk_uid||'keine (Kennung gilt; WM-Master braucht sie)';funkRows();});}
+  outFill(c);$('fin').value=c.input||0;$('fid').value=c.funk_id;$('fch').value=c.funk_ch;$('fpwr').value=c.funk_pwr;$('frate').value=c.funk_rate;$('fback').value=c.funk_back?1:0;$('fuid').textContent=c.funk_uid||(c.input==3?'keine (WM-Master braucht sie)':'keine (Kennung gilt)');funkRows();});}
 // v0.5.0: Ausgaenge, "out" = 8 x "Modus,Nr,Umkehr,Min,Max,Hell,Blink,FS,FS-Wert" (Nr: Servo RC-Kanal, sonst WM-Schalter) (Servo min/max x10 us, Blink x10 ms)
 var OPIN=[2,3,4,9,10,11,12,13],OMODE=['Aus','Schalter','Blinken','Dimmer','Servo'],OFS=['Halten','Aus','Wert'],OV=[];
 function osel(id,opts,v){return '<select id="'+id+'">'+opts.map(function(t,i){return '<option value="'+i+'"'+(i==v?' selected':'')+'>'+t+'</option>';}).join('')+'</select>';}
