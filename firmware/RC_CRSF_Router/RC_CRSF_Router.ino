@@ -253,7 +253,10 @@ static void luaShowFunkFolder(uint8_t, LuaView& v, char* buf) {
 static void luaViewFunkSet(uint8_t, LuaView& v, char*)  { if (cfg.input == IN_CABLE) v.hidden = true; }
 static void luaViewFunkRate(uint8_t, LuaView& v, char*) { if (cfg.input != IN_CABLE_FUNK) v.hidden = true; }
 // v0.5.2: beim WM-Master gilt die Bindephrase statt der Kennung, der Kanal ist nur der Startkanal der Suche
-static void luaViewFunkId(uint8_t, LuaView& v, char*) { if (cfg.input == IN_CABLE || cfg.input == IN_WM) v.hidden = true; }
+static void luaViewFunkId(uint8_t, LuaView& v, char*) {
+    if (cfg.input == IN_CABLE || cfg.input == IN_WM) v.hidden = true;
+    else if (cfg.funk.uidSet) v.name = "Kennung (Phrase gilt)";   // v0.5.3: Bindephrase statt Kennung
+}
 static void luaViewFunkCh(uint8_t, LuaView& v, char*) {
     if (cfg.input == IN_CABLE) v.hidden = true;
     else if (cfg.input == IN_WM) v.name = "Startkanal (Neustart)";
