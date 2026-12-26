@@ -56,7 +56,9 @@
       ],
       "api_overrides": {
         "outCfgString()": "0,1,0,100,200,100,50,0,50;0,2,0,100,200,100,50,0,50;0,3,0,100,200,100,50,0,50;0,4,0,100,200,100,50,0,50;0,5,0,100,200,100,50,0,50;0,6,0,100,200,100,50,0,50;0,7,0,100,200,100,50,0,50;0,8,0,100,200,100,50,0,50",
-        "outStatusJson()": "\"outs\":[\"aus\",\"aus\",\"aus\",\"aus\",\"aus\",\"aus\",\"aus\",\"aus\"],\"outFs\":false"
+        "outStatusJson()": "\"outs\":[\"aus\",\"aus\",\"aus\",\"aus\",\"aus\",\"aus\",\"aus\",\"aus\"],\"outFs\":false",
+        "leakConfigJsonAll()": "\"leak_mode\":0,\"leak_sec\":3,\"leak_tid\":5,\"leak_thr\":4,\"leak2_mode\":0,\"leak2_sec\":3,\"leak2_tid\":6,\"leak2_thr\":4",
+        "leakStatusJsonAll()": "\"leak\":{\"state\":\"trocken\",\"alarm\":false,\"wet\":false,\"mv\":3150,\"wet_count\":0,\"alarms\":0},\"leak2\":{\"state\":\"trocken\",\"alarm\":false,\"wet\":false,\"mv\":3150,\"wet_count\":0,\"alarms\":0}"
       }
     }
   ]

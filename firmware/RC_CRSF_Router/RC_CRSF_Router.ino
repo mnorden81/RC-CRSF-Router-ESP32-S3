@@ -19,6 +19,8 @@
    Rolle und Baudrate von Port B/C im Lua-Menue (Ordner "Ports") oder WebUI.
    Rollen und Baudraten gelten nach einem Neustart. S.Port, GPS und Raw
    nur auf einem Port (doppelt gewaehlt laeuft die Rolle auf Port B).
+   Leck darf ab v0.5.4 an Port B und C laufen (je ein Fuehler, eigene
+   Einstellungen und Telemetrie-ID, ab Werk 5 bzw. 6).
 
    ── Funk (v0.4.0, RC_Common 1.5.0 funk_link) ───────────────────────────
    Eingang "Kabel + Funk (Zentrale)": CRSF vom Empfaenger an Port A geht
@@ -85,9 +87,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 5
-#define FW_PATCH 2
-static const char*   FW_VERSION       = "0.5.3";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 52
+#define FW_PATCH 4
+static const char*   FW_VERSION       = "0.5.4";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 54
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -143,13 +145,15 @@ static bool outFailsafe(unsigned long now) {
 //                   33 Kanaele alle (Zentrale)  34 Rueckkanal (Teilnehmer)  35 Info Verbindung
 // 36 LiPo Sensor 1  37 LiPo Sensor 2  38 LiPo Quelle (v0.4.3, Ordner Ports, nur bei S.Port)
 static constexpr uint8_t FACTORY_FI = 39;   // v0.4.4: Ordner "Werkseinstellung" (39-42)
-// 43-48 Leckagesensor (v0.4.5, Ordner Ports, nur bei Rolle Leck)
+// 43-48 Leckagesensor Port B (v0.4.5, Ordner Ports, nur bei Rolle Leck an Port B)
 static constexpr uint8_t LEAK_FI = 43;
 // 49-61 Ausgaenge (v0.5.0): 49 Ordner, 50 Ausgaenge Aus/An, 51 Ausgang Nr,
 //   52 Modus, 53 WM-Schalter bzw. RC-Kanal (Servo), 54 Umkehr, 55 Servo min,
 //   56 Servo max, 57 Helligkeit, 58 Blinkzeit, 59 Failsafe, 60 FS-Wert, 61 Info Ausgabe
 static constexpr uint8_t OUT_FI = 49;
-static constexpr uint8_t LUA_COUNT = 61;
+// 62-67 Leckagesensor Port C (v0.5.4, Ordner Ports, nur bei Rolle Leck an Port C)
+static constexpr uint8_t LEAK2_FI = 62;
+static constexpr uint8_t LUA_COUNT = 67;
 static LuaItem luaItems[LUA_COUNT + 1];
 static LuaMenu luaMenu(luaItems, sizeof(luaItems) / sizeof(luaItems[0]));
 
@@ -177,9 +181,12 @@ static uint8_t luaGetSportId(uint8_t a)            { uint8_t x = sportPollToInde
 static void    luaSetSportId(uint8_t a, uint8_t v) { cfg.sportPollId[a] = sportPollFromIndex(v); cfgMarkDirty(); }
 static uint8_t luaGetSportSrc(uint8_t)             { return cfg.sportSrc; }
 static void    luaSetSportSrc(uint8_t, uint8_t v)  { cfg.sportSrc = sportSourceClamp(v); cfgMarkDirty(); }
-// v0.4.5: Leckagesensor (RC_Common leak_sensor), sichtbar bei Rolle Leck an Port B oder C
-static bool leakRoleSelected() { return luaGetRole(0) == UROLE_LECK || luaGetRole(1) == UROLE_LECK; }
-static const LeakLuaHooks LEAK_HOOKS = {&cfg.leak, cfgMarkDirty, leakRoleSelected};
+// v0.4.5: Leckagesensor (RC_Common leak_sensor); v0.5.4: je Port ein Fuehler,
+// Felder sichtbar bei Rolle Leck am jeweiligen Port
+static bool leakRoleSelectedB() { return luaGetRole(0) == UROLE_LECK; }
+static bool leakRoleSelectedC() { return luaGetRole(1) == UROLE_LECK; }
+static const LeakLuaHooks LEAK_HOOKS  = {&cfg.leak[0], cfgMarkDirty, leakRoleSelectedB};
+static const LeakLuaHooks LEAK2_HOOKS = {&cfg.leak[1], cfgMarkDirty, leakRoleSelectedC};
 static void luaViewSport(uint8_t, LuaView& v, char*) {
     if (luaGetRole(0) != UROLE_SPORT && luaGetRole(1) != UROLE_SPORT) v.hidden = true;
 }
@@ -359,7 +366,7 @@ static void buildLuaMenu() {
     factoryLuaAdd(m, FACTORY_FI);
     static_assert(FACTORY_FI + 3 + 1 == LEAK_FI, "Lua-Feldnummern nicht lueckenlos");
     // v0.4.5: Leckagesensor (RC_Common leak_sensor, gleich in allen Modulen)
-    leakLuaAdd(m, LEAK_FI, 2, &LEAK_HOOKS);
+    leakLuaAdd(m, LEAK_FI, 2, &LEAK_HOOKS, 0, 'B');
     static_assert(LEAK_FI + LEAK_LUA_FIELDS == OUT_FI, "Lua-Feldnummern nicht lueckenlos");
     // v0.5.0: Ausgaenge (router_outputs.h), wirken sofort
     m.folder(49, 0, "Ausgaenge")->view = luaShowOutFolder;
@@ -375,7 +382,10 @@ static void buildLuaMenu() {
     m.select(59, 49, "Failsafe", "Halten;Aus;Wert", luaGetOut, luaSetOut, 7)->view = luaViewOut;
     m.u8(60, 49, "Failsafe Wert", 0, 100, "%", luaGetOut, luaSetOut, 8)->view = luaViewOut;
     m.info(61, 49, "Ausgabe", "")->view = luaShowOutValue;
-    static_assert(OUT_FI + 12 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
+    static_assert(OUT_FI + 12 + 1 == LEAK2_FI, "Lua-Feldnummern nicht lueckenlos");
+    // v0.5.4: zweiter Leckagesensor an Port C
+    leakLuaAdd(m, LEAK2_FI, 2, &LEAK2_HOOKS, 1, 'C');
+    static_assert(LEAK2_FI + LEAK_LUA_FIELDS - 1 == LUA_COUNT, "Lua-Feldnummern nicht lueckenlos");
 }
 
 // ======== Status-LED ==================================================
@@ -474,6 +484,12 @@ static void sendOwnTelemetry() {
 }
 
 // ======== Status fuer die WebUI ========================================
+// v0.5.4: beide Leckfuehler, Komma nur zwischen laufenden
+String leakStatusJsonAll() {
+    String a = leakStatusJson(0), b = leakStatusJson(1);
+    return a.length() && b.length() ? a + "," + b : a + b;
+}
+
 String routerStatusJson() {
     const LinkStatistics& ls = crsf.getLinkStatistics();
     String j = "{\"version\":\"" + String(FW_VERSION) + "\",\"rcCommon\":\"" RC_COMMON_VERSION "\"";
@@ -509,7 +525,7 @@ String routerStatusJson() {
     j += "]";
     // v0.4.7: S.Port komplett (RC_Common 1.9.x): erkannte Werte und Bus-Scan
     if (sportLipoIsActive()) j += ",\"sportBus\":" + sportBusJson() + ",\"sportScan\":" + sportScanJson();
-    if (leakIsActive()) j += "," + leakStatusJson();   // v0.4.5: Leckagesensor
+    if (leakAnyActive()) j += "," + leakStatusJsonAll();   // v0.4.5: Leckagesensor; v0.5.4: Port B und C
     j += ",\"outEnable\":" + String(cfg.outEnable ? "true" : "false") + "," + outStatusJson();   // v0.5.0
     if (gpsIsActive()) j += ",\"gps\":{\"sats\":" + String(gpsGetSatellites()) + ",\"kmh\":" + String(gpsGetSpeedKmh(), 1) + "}";
     j += "}";
@@ -544,7 +560,8 @@ void setup() {
 
     sportLipoUsePollIds(cfg.sportPollId);
     sportLipoUseSourceIndex(&cfg.sportSrc);   // v0.4.3
-    leakUseConfig(&cfg.leak);                 // v0.4.5: Leckagesensor
+    leakUseConfig(&cfg.leak[0], 0);           // v0.4.5: Leckagesensor Port B
+    leakUseConfig(&cfg.leak[1], 1);           // v0.5.4: Leckagesensor Port C
     uartPorts[0].role = cfg.common.role[0]; uartPorts[0].baud = cfg.common.baud[0];
     uartPorts[1].role = cfg.common.role[1]; uartPorts[1].baud = cfg.common.baud[1];
     uartPortsBegin(uartPorts, 2, crsf, true);

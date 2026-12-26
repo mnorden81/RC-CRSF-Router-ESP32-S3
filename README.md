@@ -48,7 +48,7 @@ Auch der eigene Funk (Zentrale/Teilnehmer mit CRSF-Link) kann ab v0.5.3 statt de
 ## Funktionen (v0.5.0)
 
 - Weiterleitung Empfänger → Port B/C und zurück, Ketten über mehrere Stufen (RC_Common-Router). Nach unten geht alles außer Anfragen an die eigene Adresse, nach oben alles, zwischen B und C nie.
-- Jeder Port wählbar: Aus / CRSF / S.Port / GPS / Raw / Leck (Leckagesensor ab v0.4.5, siehe [RC-Leckagesensor](https://github.com/mnorden81/RC-Leckagesensor)) (Lua und WebUI), gilt nach Neustart
+- Jeder Port wählbar: Aus / CRSF / S.Port / GPS / Raw / Leck (Leckagesensor ab v0.4.5, siehe [RC-Leckagesensor](https://github.com/mnorden81/RC-Leckagesensor); ab v0.5.4 an Port B und C je ein Fühler mit eigener Telemetrie-ID) (Lua und WebUI), gilt nach Neustart
 - Eigene WM-Moduladresse 0–15 (Vorgabe 15 = 0xCF), mehrere Router im Modell möglich, Warnung bei doppelter Adresse
 - Funk (ab v0.4.0, ESP-NOW): Eingang „Kabel + Funk (Zentrale)“ funkt CRSF vom Empfänger an Teilnehmer weiter, Eingang „Funk (Teilnehmer)“ holt CRSF aus dem Funk statt von Port A. Gleiche Technik wie Multiswitch v5.01 und Funk-Brücke, Kennung und Funkkanal überall gleich einstellen
 - Status-LED in Farben (siehe unten)
@@ -184,7 +184,7 @@ GitHub baut die Firmware bei jeder Änderung automatisch (Workflow „Firmware b
 
 **Fehlersuche Eingang:** Im seriellen Monitor (USB, 115200) steht alle 2 s, wie viele Bytes, gültige Frames und CRC-Fehler an Port A ankommen; dasselbe zeigt die WebUI unter Status. Bytes = 0 heißt: am RX-Pin kommt nichts an (Kabel/Pin). Bytes steigen, aber keine Frames: falsche Baudrate oder Störung.
 
-Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw/Leck) und Baudrate von Port B und C werden im Lua-Menü (Ordner „Ports“) oder in der WebUI eingestellt und gelten nach einem Neustart. S.Port wird extern mit einer Diode (1N4148, Ring zum Sensor) auf eine Leitung gebracht, dazu notwendig ein Widerstand 10 kΩ von der Signalleitung nach GND. Leckagesensor (Grove-Kabel): gelb (Signal) an RX, schwarz an GND, rot nur bei „TX als VCC“ an TX, sonst frei; +5V des Ports nie an den Fühler.
+Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw/Leck) und Baudrate von Port B und C werden im Lua-Menü (Ordner „Ports“) oder in der WebUI eingestellt und gelten nach einem Neustart. S.Port wird extern mit einer Diode (1N4148, Ring zum Sensor) auf eine Leitung gebracht, dazu notwendig ein Widerstand 10 kΩ von der Signalleitung nach GND. Leckagesensor (Grove-Kabel): gelb (Signal) an RX, schwarz an GND, rot nur bei „TX als VCC“ an TX, sonst frei; +5V des Ports nie an den Fühler. Ab v0.5.4 geht an Port B und an Port C je ein Fühler; jeder hat eigene Einstellungen und eine eigene Telemetrie-ID (ab Werk Port B = 5, Port C = 6), am Sender erscheinen sie als zwei Temp-Sensoren. Mehrere Module mit Leckfühler brauchen ebenfalls verschiedene IDs; 0 (ESP-Temperatur) und 10 (S.Port-Temperatur) sind belegt.
 
 **Anleitung S.Port-Kabel (LiPo-Sensor FLVSS):** Pinbild des S3-Zero, Kabel mit Diode und Widerstand, Einstellung im Lua-Menü: [Anleitung öffnen](https://raw.githack.com/mnorden81/RC-CRSF-Router-ESP32-S3/main/docs/sport-kabel.html) (Datei [`docs/sport-kabel.html`](docs/sport-kabel.html)). Empfohlen ist Port B: TX = GPIO6 an die Anode der 1N4148, RX = GPIO5 direkt an die Signalleitung, 10 kΩ von GPIO5 nach GND.
 

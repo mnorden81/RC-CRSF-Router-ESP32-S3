@@ -10,8 +10,11 @@ PST.register('mock_router', function (variant, ctx) {
   var IN = ['Kabel', 'Kabel + Funk (Zentrale)', 'Funk (Teilnehmer)', 'Funk (WM-Master)'];
   var ROLES = ['Aus', 'CRSF', 'S.Port', 'GPS', 'Raw', 'Leck'];
   // v0.4.5: Rolle Leck (5) an Port B/C (RX 5 / RX 7, beide ADC), aktiv erst nach Neustart
-  var leak = PST.leak({ cfg: C, selected: function () { return C.portb_role === 5 || C.portc_role === 5; },
-    active: function () { return boot.b === 5 || boot.c === 5; }, adc: function () { return true; } });
+  // v0.5.4: je Port ein Fuehler, Port B = leak_*, Port C = leak2_*
+  var adc = function () { return true; };
+  var leak = PST.leak({ slots: [
+    { cfg: C, selected: function () { return C.portb_role === 5; }, active: function () { return boot.b === 5; }, adc: adc },
+    { cfg: C, selected: function () { return C.portc_role === 5; }, active: function () { return boot.c === 5; }, adc: adc }] });
   var common = PST.common({
     name: function () { return C.devName; }, addr: function () { return C.moduleAddr; },
     funkRole: function () { return boot.input === 1 ? 'Zentrale' : (boot.input === 2 ? 'Teilnehmer' : (boot.input === 3 ? 'WM-Teilnehmer' : null)); },
@@ -42,7 +45,8 @@ PST.register('mock_router', function (variant, ctx) {
         { id: 3, poll: '22', age: 70, frames: 305, d: [['0300', 305, '0C4A3122']] },
         { id: 4, poll: '83', age: 90, frames: 120, d: [['0800', 60, '1E9F4B40'], ['0410', 15, '0000005B']] }] };
     }
-    var lk = leak.status(); if (lk) s.leak = lk; else delete s.leak;   // v0.4.5
+    var lk = leak.status(0); if (lk) s.leak = lk; else delete s.leak;   // v0.4.5
+    var lk2 = leak.status(1); if (lk2) s.leak2 = lk2; else delete s.leak2;   // v0.5.4
     s.outEnable = !!C.outEnable; s.outs = outVals(t); s.outFs = false;   // v0.5.0: Ausgaenge
     if (boot.b === 3 || boot.c === 3) s.gps = { sats: 9, kmh: 12.4 }; else delete s.gps;
     return s;
@@ -67,7 +71,8 @@ PST.register('mock_router', function (variant, ctx) {
     if (path === '/api/config' && m === 'POST') {
       var d = PST.parseBody(b);
       if (d.pass != null && String(d.pass).length < 8) delete d.pass;   // wie handleConfigPost()
-      if (d.leak_test != null) { leak.test(+d.leak_test); delete d.leak_test; }   // v0.4.5
+      if (d.leak_test != null) { leak.test(+d.leak_test, 0); delete d.leak_test; }   // v0.4.5
+      if (d.leak2_test != null) { leak.test(+d.leak2_test, 1); delete d.leak2_test; }   // v0.5.4
       if (d.funk_phrase) {   // v0.5.2: im Router MD5 wie ELRS; hier nur fuer das Beispiel
         var h = 0; for (var i = 0; i < d.funk_phrase.length; i++) h = (h * 31 + d.funk_phrase.charCodeAt(i)) >>> 0;
         C.funk_uid = d.funk_phrase === 'Meine Bindphrase' ? '8f:34:b8:30:45:7a'

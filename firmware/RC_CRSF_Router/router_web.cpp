@@ -20,6 +20,11 @@ static void sendError(const char* code) {
     server.send(400, "application/json", String("{\"ok\":false,\"error\":\"") + code + "\"}");
 }
 
+// v0.5.4: beide Leckfuehler (Port B = Platz 0, Port C = Platz 1)
+static String leakConfigJsonAll() {
+    return leakConfigJson(cfg.leak[0], 0) + "," + leakConfigJson(cfg.leak[1], 1);
+}
+
 static String configJson() {
     const RcCommonSettings& s = cfg.common;
     String j = "{\"type\":\"crsf-router\"";
@@ -41,7 +46,7 @@ static String configJson() {
     j += ",\"sportId0\":" + String(cfg.sportPollId[0]);
     j += ",\"sportId1\":" + String(cfg.sportPollId[1]);
     j += ",\"sportSrc\":" + String(cfg.sportSrc);
-    j += "," + leakConfigJson(cfg.leak);   // v0.4.5: Leckagesensor
+    j += "," + leakConfigJsonAll();         // v0.4.5: Leckagesensor; v0.5.4: Port B (leak_*) und C (leak2_*)
     j += ",\"input\":" + String(cfg.input);
     j += ",\"funk_id\":" + String(cfg.funk.id) + ",\"funk_ch\":" + String(cfg.funk.ch);
     j += ",\"funk_pwr\":" + String(cfg.funk.pwr) + ",\"funk_rate\":" + String(cfg.funk.rateMs);
@@ -97,7 +102,8 @@ static void handleConfigPost() {
     }
     if (webJsonBool(b, "outEnable", f))  cfg.outEnable = f;   // v0.5.0: Ausgaenge
     if (webJsonString(b, "out", t) && !outCfgFromString(t, cfg.out)) { sendError("bad_data"); return; }
-    leakConfigApply(b, cfg.leak);        // v0.4.5: Leckagesensor, leak_test = 10 s Test-Alarm
+    leakConfigApply(b, cfg.leak[0], 0);  // v0.4.5: Leckagesensor, leak_test = 10 s Test-Alarm
+    leakConfigApply(b, cfg.leak[1], 1);  // v0.5.4: Port C, leak2_*
     cfgSave();
     sendJson("{\"ok\":true}");
 }

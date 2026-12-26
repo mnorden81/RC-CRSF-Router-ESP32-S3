@@ -24,6 +24,8 @@ void   webLoop();            // handleClient, nur wenn der AP laeuft
 
 // von der .ino geliefert
 String routerStatusJson();
+// v0.5.4: Zustand beider Leckfuehler ("leak", "leak2"), "" wenn keiner laeuft
+String leakStatusJsonAll();
 void   routerRequestRestart();
 
 #endif
