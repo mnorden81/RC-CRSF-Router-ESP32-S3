@@ -186,6 +186,12 @@ GitHub baut die Firmware bei jeder Änderung automatisch (Workflow „Firmware b
 
 Alle Ports vollduplex. Rolle (Aus/CRSF/S.Port/GPS/Raw/Leck) und Baudrate von Port B und C werden im Lua-Menü (Ordner „Ports“) oder in der WebUI eingestellt und gelten nach einem Neustart. S.Port wird extern mit einer Diode (1N4148, Ring zum Sensor) auf eine Leitung gebracht, dazu notwendig ein Widerstand 10 kΩ von der Signalleitung nach GND. Leckagesensor (Grove-Kabel): gelb (Signal) an RX, schwarz an GND, rot nur bei „TX als VCC“ an TX, sonst frei; +5V des Ports nie an den Fühler. Ab v0.5.4 geht an Port B und an Port C je ein Fühler; jeder hat eigene Einstellungen und eine eigene Telemetrie-ID (ab Werk Port B = 5, Port C = 6), am Sender erscheinen sie als zwei Temp-Sensoren. Mehrere Module mit Leckfühler brauchen ebenfalls verschiedene IDs; 0 (ESP-Temperatur) und 10 (S.Port-Temperatur) sind belegt.
 
+**Leckagesensor rotes Modul S8050 (ab v0.5.6):** Versorgung „Modul S8050“ wählen, dann S an RX, + an TX, − an GND. Trocken misst das Modul 0 V, ab 0,1 V meldet es Leck; die Schwelle gilt dabei nicht (ab v0.5.7 ausgeblendet). Testaufbau mit zwei Modulen an Port B und Port C, auf Hardware getestet (27.12.2026):
+
+![Testaufbau: zwei rote Wassersensor-Module (S8050) an Port B und Port C des Routers](docs/bilder/leck-s8050-testaufbau.jpg)
+
+![Weboberfläche: Port B und C mit Rolle Leck und Versorgung Modul S8050, Port C meldet nass Leck-Alarm (635 mV), Port B trocken (0 mV). Aufnahme mit v0.5.6, dort noch mit Zeile „Schwelle“](docs/bilder/leck-s8050-webui.png)
+
 **Anleitung S.Port-Kabel (LiPo-Sensor FLVSS):** Pinbild des S3-Zero, Kabel mit Diode und Widerstand, Einstellung im Lua-Menü: [Anleitung öffnen](https://raw.githack.com/mnorden81/RC-CRSF-Router-ESP32-S3/main/docs/sport-kabel.html) (Datei [`docs/sport-kabel.html`](docs/sport-kabel.html)). Empfohlen ist Port B: TX = GPIO6 an die Anode der 1N4148, RX = GPIO5 direkt an die Signalleitung, 10 kΩ von GPIO5 nach GND.
 
 ## Ausgänge (ab v0.5.0)
