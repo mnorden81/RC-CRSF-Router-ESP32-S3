@@ -296,7 +296,7 @@ function rcLeakRows(el,o){
     row(T+' Status','<span data-l="st">-</span>')+
     row('Alarm testen','<button type="button" class="'+B+'" data-l="test">10 s</button>')+
     (o.short?'':'<div style="font-size:12px;opacity:.75;margin-top:4px">Wasserfühler (z. B. Grove Water Sensor) mit dem Signal an RX und GND an GND, +5V des Ports nie anschließen. '+
-    'Ohne VCC: Fühler-VCC frei, der ESP misst mit seinem internen Pull-up. TX als VCC: Fühler-VCC an TX, deutlich empfindlicher. '+
+    'Ohne VCC: Fühler-VCC frei, der ESP misst mit seinem internen Pull-up. TX als VCC: Fühler-VCC an TX, deutlich empfindlicher. Modul S8050 (rotes Modul S/+/−): S an RX, + an TX, − an GND, nass ab 0,1 V, die Schwelle gilt dann nicht. '+
     'Schwelle: nass, wenn die Spannung darunter liegt (nur an Pins mit ADC, sonst und bei „Digital“ entscheidet der Logikpegel). '+
     'Telemetrie als Temperatur-Sensor: Wert 1 = Alarm (0/100), Wert 2 = gerade nass (0/100). Zwei Fühler oder mehrere Module brauchen verschiedene Telemetrie-IDs. Wirkt sofort, die Rolle nach einem Neustart.</div>');
   function q(n){return el.querySelector('[data-l="'+n+'"]');}

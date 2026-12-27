@@ -3,7 +3,7 @@
 #include "lua_menu.h"
 
 void leakSanitize(LeakConfig& c) {
-    if (c.mode > 1) c.mode = 0;
+    if (c.mode >= LEAK_MODE_COUNT) c.mode = 0;
     if (c.alarmSec < 1 || c.alarmSec > 30) c.alarmSec = LEAK_DEFAULT.alarmSec;
     if (c.teleId > 31) c.teleId = LEAK_DEFAULT.teleId;
     if (c.thr >= LEAK_THR_COUNT) c.thr = LEAK_DEFAULT.thr;
@@ -127,7 +127,10 @@ static void leakUpdateSlot(uint8_t slot) {
         if ((long)(now - s.start) < (long)LEAK_INTERVAL_MS) return;
         s.start = now;
         s.charging = true;
-        if (s.cfg->mode == 1) {           // TX als VCC
+        if (s.cfg->mode == 2) {           // 1.14.0: Modul S8050, Pull-down haelt S trocken sicher auf 0 V
+            pinMode(s.rx, INPUT_PULLDOWN);
+            digitalWrite(s.tx, HIGH);
+        } else if (s.cfg->mode == 1) {    // TX als VCC
             pinMode(s.rx, INPUT);
             digitalWrite(s.tx, HIGH);
         } else {                          // ohne VCC: interner Pull-up
@@ -140,8 +143,12 @@ static void leakUpdateSlot(uint8_t slot) {
     s.charging = false;
     bool low = digitalRead(s.rx) == LOW;
     s.mv = isAdc1(s.rx) ? (int32_t)analogReadMilliVolts(s.rx) : -1;
-    int32_t thrMv = leakThrMilliVolts(s.cfg->thr);   // Spannungsschwelle
-    s.wet = (s.mv >= 0 && thrMv > 0) ? (s.mv < thrMv) : low;
+    if (s.cfg->mode == 2) {               // 1.14.0: Modul S8050, hoch = nass
+        s.wet = s.mv >= 0 ? (s.mv >= LEAK_S8050_MV) : !low;
+    } else {
+        int32_t thrMv = leakThrMilliVolts(s.cfg->thr);   // Spannungsschwelle
+        s.wet = (s.mv >= 0 && thrMv > 0) ? (s.mv < thrMv) : low;
+    }
     digitalWrite(s.tx, LOW);
     pinMode(s.rx, OUTPUT);
     digitalWrite(s.rx, LOW);              // Fuehler spannungslos
@@ -239,7 +246,7 @@ String leakConfigJson(const LeakConfig& c, uint8_t slot) {
 bool leakConfigApply(const String& body, LeakConfig& c, uint8_t slot) {
     int v;
     bool changed = false;
-    if (webJsonInt(body, leakKey(slot, "mode").c_str(), v) && v >= 0 && v <= 1 && (uint8_t)v != c.mode) { c.mode = (uint8_t)v; changed = true; }
+    if (webJsonInt(body, leakKey(slot, "mode").c_str(), v) && v >= 0 && v < LEAK_MODE_COUNT && (uint8_t)v != c.mode) { c.mode = (uint8_t)v; changed = true; }
     if (webJsonInt(body, leakKey(slot, "sec").c_str(), v) && v >= 1 && v <= 30 && (uint8_t)v != c.alarmSec) { c.alarmSec = (uint8_t)v; changed = true; }
     if (webJsonInt(body, leakKey(slot, "tid").c_str(), v) && v >= 0 && v <= 31 && (uint8_t)v != c.teleId) { c.teleId = (uint8_t)v; changed = true; }
     if (webJsonInt(body, leakKey(slot, "thr").c_str(), v) && v >= 0 && v < LEAK_THR_COUNT && (uint8_t)v != c.thr) { c.thr = (uint8_t)v; changed = true; }
