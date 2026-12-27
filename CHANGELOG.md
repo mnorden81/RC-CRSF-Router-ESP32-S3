@@ -2,6 +2,10 @@
 
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
+## v0.5.7 (RC_Common 1.14.1)
+- **Schwelle bei „Modul S8050“ ausgeblendet (RC_Common 1.14.1).** Beim roten Modul wirkt die Schwelle nicht (nass ab 0,1 V fest). Die Zeile „Schwelle“ ist dann in der Weboberfläche und im Lua-Menü ausgeblendet, bei den anderen Versorgungen bleibt sie wie bisher.
+- Noch nicht auf Hardware getestet.
+
 ## v0.5.6 (RC_Common 1.14.0)
 - **Rotes Wasserstands-Modul (S8050) als Lecksensor (RC_Common 1.14.0):** Neue Leck-Versorgung „Modul S8050“ für das rote „Water Level Sensor“-Modul mit den Pins S, +, −. Anschluss: S an RX, + an TX, − an GND (+ nie an +5V). TX liefert die 3,3 V nur während der Messung. Das Modul arbeitet umgekehrt wie der Grove: Wasser lässt S steigen, nass ab 100 mV (trocken misst das Modul 0 mV). Die Einstellung „Schwelle“ gilt dafür nicht. Je Port einstellbar.
 - Schwelle nach Messung am roten Modul gesetzt (trocken 0 mV, Testversion am Router).
