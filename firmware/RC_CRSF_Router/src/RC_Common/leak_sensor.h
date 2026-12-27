@@ -8,6 +8,12 @@
 //   Versorgung 1 "TX als VCC": Fuehler-VCC an TX, TX liefert 3,3 V nur
 //                waehrend der Messung (Grove: 1 MOhm Pull-up auf der Platine,
 //                deutlich empfindlicher).
+//   Versorgung 2 "Modul S8050" (seit 1.14.0): rotes "Water Level Sensor"-
+//                Modul mit Transistor, Pins S/+/-: S an RX, + an TX, - an
+//                GND. Wasser laesst S STEIGEN (trocken ca. 0 V, nass bis ca.
+//                2,6 V). Nass ab LEAK_S8050_MV (wie RC-Leckagesensor: 30 %
+//                von 2,6 V), auf Pins ohne ADC1 nass = HIGH. Die Einstellung
+//                "Schwelle" gilt hier nicht.
 // Einmal pro Sekunde messen (50 ms bzw. 250 ms), danach liegen beide Pins
 // auf LOW: der Fuehler ist spannungslos und korrodiert kaum.
 // Entscheidung auf ADC1-Pins per Spannungsschwelle (nass = Spannung unter
@@ -37,7 +43,7 @@
 #include <stdint.h>
 
 struct LeakConfig {
-    uint8_t mode;       // 0 ohne VCC, 1 TX als VCC
+    uint8_t mode;       // 0 ohne VCC, 1 TX als VCC, 2 Modul S8050 (1.14.0)
     uint8_t alarmSec;   // 1..30
     uint8_t teleId;     // 0..31, Quelle des Temperatur-Frames
     uint8_t thr;        // 0 digital, 1..5 = Schwelle 1,0/1,5/2,0/2,5/3,0 V
@@ -45,7 +51,9 @@ struct LeakConfig {
 static constexpr LeakConfig LEAK_DEFAULT  = {0, 3, 5, 4};
 static constexpr LeakConfig LEAK_DEFAULT2 = {0, 3, 6, 4};   // 1.13.0: Platz 1, andere Telemetrie-ID
 static constexpr uint8_t LEAK_SLOTS = 2;                    // 1.13.0: Fuehler je Modul
-static constexpr const char* LEAK_MODE_OPTIONS = "Ohne VCC;TX als VCC";
+static constexpr const char* LEAK_MODE_OPTIONS = "Ohne VCC;TX als VCC;Modul S8050";
+static constexpr uint8_t LEAK_MODE_COUNT = 3;                // 1.14.0: Modul S8050
+static constexpr int32_t LEAK_S8050_MV  = 780;               // 1.14.0: nass ab 0,78 V (30 % von 2,6 V)
 static constexpr const char* LEAK_THR_OPTIONS  = "Digital;1,0 V;1,5 V;2,0 V;2,5 V;3,0 V";
 static constexpr uint8_t LEAK_THR_COUNT  = 6;
 static constexpr uint8_t LEAK_LUA_FIELDS = 6;

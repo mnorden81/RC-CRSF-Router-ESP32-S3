@@ -432,6 +432,10 @@ void test_leak_sanitize_and_threshold() {
     TEST_ASSERT_EQUAL_INT32(3000, leakThrMilliVolts(5));
     TEST_ASSERT_EQUAL_INT32(0, leakThrMilliVolts(6));
     TEST_ASSERT_EQUAL_UINT8(LEAK_THR_COUNT, LuaMenu::optionCount(LEAK_THR_OPTIONS));
+    TEST_ASSERT_EQUAL_UINT8(LEAK_MODE_COUNT, LuaMenu::optionCount(LEAK_MODE_OPTIONS));   // 1.14.0
+    LeakConfig m2 = {2, 3, 5, 4};
+    leakSanitize(m2);
+    TEST_ASSERT_EQUAL_UINT8(2, m2.mode);
 }
 void test_leak_lua_fields() {
     static LuaItem items[LEAK_LUA_FIELDS];
