@@ -3,7 +3,7 @@
 Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version Number“ im DEVICE_INFO. Neueste Version oben.
 
 ## v0.5.6 (RC_Common 1.14.0)
-- **Rotes Wasserstands-Modul (S8050) als Lecksensor (RC_Common 1.14.0):** Neue Leck-Versorgung „Modul S8050“ für das rote „Water Level Sensor“-Modul mit den Pins S, +, −. Anschluss: S an RX, + an TX, − an GND (+ nie an +5V). TX liefert die 3,3 V nur während der Messung. Das Modul arbeitet umgekehrt wie der Grove: Wasser lässt S steigen, nass ab 0,78 V (wie die eigene Leckagesensor-Firmware, 30 % von 2,6 V). Die Einstellung „Schwelle“ gilt dafür nicht. Je Port einstellbar.
+- **Rotes Wasserstands-Modul (S8050) als Lecksensor (RC_Common 1.14.0):** Neue Leck-Versorgung „Modul S8050“ für das rote „Water Level Sensor“-Modul mit den Pins S, +, −. Anschluss: S an RX, + an TX, − an GND (+ nie an +5V). TX liefert die 3,3 V nur während der Messung. Das Modul arbeitet umgekehrt wie der Grove: Wasser lässt S steigen, nass ab 100 mV (trocken misst das Modul 0 mV). Die Einstellung „Schwelle“ gilt dafür nicht. Je Port einstellbar.
 - Testversion, noch nicht auf Hardware getestet.
 
 ## v0.5.5 (RC_Common 1.13.1)
