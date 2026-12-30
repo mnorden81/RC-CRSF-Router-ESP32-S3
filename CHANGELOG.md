@@ -6,6 +6,7 @@ Die Version wird bei jeder Änderung erhöht, auch die CRSF „Parameter Version
 - **Neustart einheitlich mit allen Modulen (RC_Common 1.15.0).** Ablauf wie bisher (speichern, 0,5 s nach der Antwort neu starten), jetzt aber über denselben Baustein wie in allen anderen Modulen. Firmware-Update und Werkseinstellung starten ebenfalls darüber neu. Neue Taste „Neustart“ auch in der Karte System.
 - **WLAN bleibt nach einem Neustart an.** War das WLAN vor dem Neustart an (auch nur per BOOT-Taste, Lua oder Auto-WLAN), ist es danach sofort wieder an. Vorher war es nach „Neustart“ oder einem Update aus, solange ein RC-Signal anlag. Nach Strom aus gilt wie bisher „Dauerhaft an“ bzw. die BOOT-Taste.
 - Die Seite wartet nach einem Neustart oder Update, bis der Router wieder antwortet, und lädt dann neu.
+- **WLAN-Werkseinstellung wie bei allen Modulen:** „Dauerhaft an“ ein (bisher aus), Auto-WLAN ohne RC-Signal aus (bisher ein). Gilt für neue Router und nach einer Werkseinstellung, gespeicherte Einstellungen bleiben.
 - Noch nicht auf Hardware getestet.
 
 ## v0.5.7 (RC_Common 1.14.1)

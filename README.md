@@ -80,7 +80,7 @@ Beim ESP32-S3-Zero sind Rot und Grün in der LED vertauscht. Die Vorgabe „LED 
 
 ## WLAN
 
-Access Point **CRSF-Router**, Passwort `123456789`, Seite http://192.168.1.1. Einschalten über BOOT-Taste (3 s nach dem Start drücken oder im Betrieb jederzeit 2–5 s halten und loslassen, das schaltet auch wieder aus), Lua „WLAN jetzt“, automatisch nach 60 s ohne RC-Signal oder „WLAN dauerhaft an“ (Vorgabe aus).
+Access Point **CRSF-Router**, Passwort `123456789`, Seite http://192.168.1.1. Einschalten über BOOT-Taste (3 s nach dem Start drücken oder im Betrieb jederzeit 2–5 s halten und loslassen, das schaltet auch wieder aus), Lua „WLAN jetzt“, automatisch nach 60 s ohne RC-Signal (Vorgabe aus) oder „WLAN dauerhaft an“ (Vorgabe an, seit v0.5.8).
 
 ### Werkseinstellung (ab v0.4.4)
 
