@@ -16,9 +16,9 @@ void cfgDefaults() {
     strncpy(s.ip,      "192.168.1.1", sizeof(s.ip) - 1);
     strncpy(s.devName, "CRSF-Router", sizeof(s.devName) - 1);
     s.moduleAddr  = 15;            // 0xCF, kollidiert nicht mit Multiswitch-Vorgaben 0/1
-    s.wifiAuto    = true;          // WLAN nach Timeout ohne RC-Signal
+    s.wifiAuto    = false;         // v0.5.8: Auto-WLAN ohne RC-Signal ab Werk aus (alle Module gleich)
     s.wifiTimeout = 60;
-    s.wifiAlways  = false;         // WLAN nicht dauerhaft neben dem Empfaenger funken
+    s.wifiAlways  = true;          // v0.5.8: WLAN ab Werk dauerhaft an (alle Module gleich)
     s.role[0]     = UROLE_CRSF;
     s.role[1]     = UROLE_CRSF;
     s.baud[0]     = uartRoleDefaultBaud(UROLE_CRSF);

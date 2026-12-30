@@ -108,7 +108,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}td,th{text-align:left;p
   <label>Auto-WLAN ohne RC-Signal <select id="wauto"><option value="0">Aus</option><option value="1">Ein</option></select></label>
   <label>Auto-WLAN nach (s) <input id="wtmo" type="number" min="5" max="240"></label>
   <label>WLAN dauerhaft an <select id="walw"><option value="0">Aus</option><option value="1">Ein</option></select></label>
-  <div class="row"><button class="b" id="saveSys">Speichern</button><span id="smsg" class="mut"></span></div>
+  <div class="row"><button class="b" id="saveSys">Speichern</button><button class="s" id="rst3">Neustart</button><span id="smsg" class="mut"></span></div>
  </div>
  <div class="card"><h2>Einstellungen sichern</h2>
   <div class="row"><button class="s" id="bkSave">Im Modul sichern</button><select id="bkSel"></select><button class="s" id="bkLoad">Aus Modul laden</button></div>
@@ -150,7 +150,7 @@ $('saveFunk').onclick=function(){var id=Math.max(1,Math.min(255,parseInt($('fid'
 $('savePhrase').onclick=function(){var ph=$('fphrase').value;if(!ph.trim()){alert('Bitte die Bindephrase eintragen.');return;}
   post('/api/config',{funk_phrase:ph}).then(function(r){$('fphrase').value='';msg('fmsg',r,'Bindephrase übernommen. Gilt nach dem Neustart.');loadCfg();});};
 $('delPhrase').onclick=function(){post('/api/config',{funk_phrase_clear:true}).then(function(r){msg('fmsg',r,'Bindephrase gelöscht, es gilt wieder die Kennung. Gilt nach dem Neustart.');loadCfg();});};   // v0.5.3
-$('rst2').onclick=function(){post('/api/restart').then(function(){$('fmsg').textContent='Router startet neu …';});};
+$('rst2').onclick=function(){rcRestart('fmsg');};   // v0.5.8: wartet, bis der Router wieder antwortet
 $('freset').onclick=function(){post('/api/funk/reset').then(funkPoll);};
 function amp(loss,rssi,ok){return !ok?'r':(loss<1&&rssi>-75)?'g':(loss<=5&&rssi>=-85)?'y':'r';}
 function pct(v){return v.toFixed(1).replace('.',',')+' %';}
@@ -219,7 +219,8 @@ $('savePorts').onclick=function(){post('/api/config',{portb_role:+$('pbr').value
 $('saveTele').onclick=function(){post('/api/config',{voltMode:+$('vmode').value,voltCorr:+$('vcorr').value,tempSend:$('tsend').value==='1'}).then(function(r){msg('tmsg',r,'Gespeichert.');});};
 $('saveSys').onclick=function(){var d={ssid:$('ssid').value,ip:$('ip').value,devName:$('dnam').value,wifiAuto:$('wauto').value==='1',wifiTimeout:+$('wtmo').value,wifiAlways:$('walw').value==='1'};
   if($('pass').value)d.pass=$('pass').value;post('/api/config',d).then(function(r){msg('smsg',r,'Gespeichert. WLAN-Änderungen gelten nach dem Neustart.');});};
-$('rst1').onclick=function(){post('/api/restart').then(function(){$('pmsg').textContent='Router startet neu …';});};
+$('rst1').onclick=function(){rcRestart('pmsg');};
+$('rst3').onclick=function(){rcRestart('smsg');};   // v0.5.8
 function collect(){return fetch('/api/config').then(function(r){return r.json();});}
 function importCfg(d){if(!d||d.type!=='crsf-router'){$('bmsg').textContent='Keine Router-Konfiguration.';return Promise.resolve();}
   return rcBackupSnapshot(collect).then(function(){return post('/api/config',d);}).then(function(r){msg('bmsg',r,'Geladen. Neustart, damit alles gilt.');loadCfg();});}

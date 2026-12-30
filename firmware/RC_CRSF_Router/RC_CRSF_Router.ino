@@ -79,6 +79,7 @@
 #include "src/RC_Common/status_led.h"
 #include "src/RC_Common/funk_link.h"
 #include "src/RC_Common/factory_reset.h"   // v0.4.4: Werkseinstellung
+#include "src/RC_Common/rc_restart.h"      // v0.5.8: einheitlicher Neustart
 #include "pins.h"
 #include "router_config.h"
 #include "router_web.h"
@@ -87,9 +88,9 @@
 // Version: bei jeder Aenderung hochzaehlen (auch PARAM-Version im DEVICE_INFO)
 #define FW_MAJOR 0
 #define FW_MINOR 5
-#define FW_PATCH 7
-static const char*   FW_VERSION       = "0.5.7";
-static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 57
+#define FW_PATCH 8
+static const char*   FW_VERSION       = "0.5.8";
+static const uint8_t FW_PARAM_VERSION = FW_MAJOR * 100 + FW_MINOR * 10 + FW_PATCH;   // 58
 // Versionsgeschichte: siehe CHANGELOG.md im Hauptordner des Repos.
 
 static HardwareSerial* const UPLINK_SERIAL = &Serial0;
@@ -107,7 +108,6 @@ static WifiFailsafe wifiFailsafe;
 
 static bool          busOk          = false;
 static unsigned long lastFrameMs    = 0;
-static unsigned long restartAtMs    = 0;
 static float         rxVolt         = 0.0f;   // Empfaengerspannung (V), korrigiert
 static float         espTemp        = 0.0f;   // Temperatur ESP32 (Grad C)
 static uint8_t       ledMode        = SLED_OFF;
@@ -120,7 +120,11 @@ static inline uint16_t slotDelayMs()   { return (uint16_t)constrain(cfg.common.m
 static bool dupAny()                   { return crsf.isDuplicateAddress() || funk.dupAddr(); }
 static bool configError()              { return dupAny() || uartPorts[1].duplicate || funk.conflict(); }
 
-void routerRequestRestart() { cfgSave(); restartAtMs = millis() + 500; if (!restartAtMs) restartAtMs = 1; }
+// v0.5.8: einheitlicher Neustart (RC_Common rc_restart.h, gleicher Ablauf wie
+// bisher: speichern, 500 ms nach der Antwort neu starten). Neu: war der
+// WLAN-AP an, ist er nach dem Neustart sofort wieder an.
+static const RcRestartConfig RESTART_CFG = {cfgSave, nullptr, webApActive};
+void routerRequestRestart() { rcRestartRequest(); }
 
 // ======== Failsafe fuer die Ausgaenge (v0.5.0) ===========================
 // Kein Kanal-Frame seit 1 s, oder als Funk-Teilnehmer meldet die Zentrale
@@ -225,7 +229,7 @@ static uint8_t luaGetWifiAlw(uint8_t)             { return cfg.common.wifiAlways
 static void    luaSetWifiAlw(uint8_t, uint8_t v)  { cfg.common.wifiAlways = v; cfgMarkDirty(); }
 static uint8_t luaGetLedRgb(uint8_t)              { return cfg.ledRgb ? 0 : 1; }
 static void    luaSetLedRgb(uint8_t, uint8_t v)   { cfg.ledRgb = (v == 0); cfgMarkDirty(); }
-static uint8_t luaGetRestart(uint8_t)             { return restartAtMs ? 1 : 0; }
+static uint8_t luaGetRestart(uint8_t)             { return rcRestartPending() ? 1 : 0; }
 static void    luaSetRestart(uint8_t, uint8_t v)  { if (v) routerRequestRestart(); }
 
 // Funk (v0.4.0): wirkt nach Neustart
@@ -537,6 +541,7 @@ void setup() {
     Serial.begin(115200);
     cfgLoad();
     rcFactoryBegin(FACTORY_CFG);   // v0.4.4
+    rcRestartBegin(RESTART_CFG);   // v0.5.8: liest den WLAN-Merker vom letzten Neustart
     pinMode(PIN_BOOT_BUTTON, INPUT_PULLUP);
     statusLed.begin(PIN_STATUS_LED, true);
     statusLed.setRgbOrder(cfg.ledRgb);
@@ -560,6 +565,7 @@ void setup() {
 
     webBegin();
     if (cfg.common.wifiAlways) webEnableAP();
+    else if (rcRestartKeepAp()) webEnableAP();   // v0.5.8: gewollter Neustart mit WLAN an
     else if (waitForWifiButton()) webEnableAP();
 
     sportLipoUsePollIds(cfg.sportPollId);
@@ -628,5 +634,5 @@ void loop() {
         webEnableAP();
     }
 
-    if (restartAtMs && (long)(now - restartAtMs) >= 0) ESP.restart();
+    rcRestartLoop();   // v0.5.8: Neustart aus Web/Lua, 500 ms nach der Antwort
 }
