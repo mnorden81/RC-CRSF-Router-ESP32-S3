@@ -134,11 +134,12 @@ PST.register('mock_router', function (variant, ctx) {
       luaShowCount: function (it, v) { var s = status(); v.text = String([s.fwdDown, s.fwdUp, s.dropped, s.crcDown][it.arg]); },
       luaShowDup: function (it, v) { v.text = 'nein'; },
       luaShowOutFolder: function (it, v) { v.name = C.outEnable ? 'Ausgaenge (an)' : 'Ausgaenge (aus)'; },
+      luaViewOutCh: function (it, v) { if (!C.outEnable || outArr()[outSel][0] !== 4) v.hidden = true; },
       luaViewOutSel: function (it, v) { if (!C.outEnable) v.hidden = true; },
       luaViewOut: function (it, v) {
         var o = outArr()[outSel], k = it.arg;
         if (!C.outEnable || (k >= 1 && !o[0])) { v.hidden = true; return; }
-        if (k === 1) { if (o[0] === 4) v.name = 'RC-Kanal'; else { v.name = 'WM-Schalter'; v.max = 8; } }
+        if (k === 1 && o[0] === 4) v.hidden = true;
         if ((k === 3 || k === 4) && o[0] !== 4) v.hidden = true;
         if (k === 5 && o[0] === 4) v.hidden = true;
         if (k === 6 && o[0] !== 2) v.hidden = true;
